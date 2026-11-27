@@ -24,6 +24,8 @@ Playwright screenshot tests run locally. Ports are derived from the checkout pat
 - Run one: `yarn workspace MemoryFlashReact test:screenshots tests/<spec>.spec.ts`
 - Update baselines after an intentional visual change: `yarn workspace MemoryFlashReact test:screenshots:update tests/<spec>.spec.ts`, then Read the new PNGs to confirm them
 
+- **Screenshots for Sam:** save every screenshot or recording you show Sam under `~/.memoryflash/screenshots/<task>/` (`<task>` is the worktree's folder name, or a short name in the main checkout) and give him that absolute path. Never give a path inside a worktree, `/tmp`, a build folder or a test-snapshot folder: worktrees are deleted when a task finishes, and Sam often opens the message later, from his phone.
+
 Run the relevant specs after any change under `apps/react/src`.
 
 ## Bug Reports (bug-watch)
