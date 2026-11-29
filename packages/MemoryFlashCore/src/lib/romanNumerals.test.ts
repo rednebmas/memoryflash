@@ -61,6 +61,10 @@ describe('romanNumerals', () => {
 		expect(prettyChordSymbol('I/bVII')).to.equal('I/♭VII');
 		expect(prettyChordSymbol('Ab/Bb')).to.equal('A♭/B♭');
 		expect(chordNameToRomanNumeral('C', 'F/Xyz')).to.equal(null);
+		expect(romanNumeralToChordName('G', 'V/VII')).to.equal('D/F#');
+		expect(romanNumeralToChordName('C', 'I/♭VII')).to.equal('C/Bb');
+		expect(romanNumeralToChordName('C', 'IV/')).to.equal(null);
+		expect(romanNumeralToChordName('C', 'IV/v')).to.equal(null);
 	});
 
 	it('spells a diminished seventh on a raised root', () => {

@@ -35,6 +35,13 @@ describe('answerChordSymbol', () => {
 		expect(answer(store, 'I')).to.equal(true);
 	});
 
+	it('grades a slash chord typed as a numeral over its bass degree', () => {
+		const store = setup('numerals', 'D');
+		expect(answer(store, 'vi')).to.equal(true);
+		expect(answer(store, 'IV/V')).to.equal(false);
+		expect(answer(store, 'IV/VI')).to.equal(true);
+	});
+
 	it('grades chord names in chord-name mode', () => {
 		const store = setup('names', 'G');
 		expect(answer(store, 'iii')).to.equal(false);
