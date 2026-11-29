@@ -11,7 +11,7 @@ import {
 	importDeck,
 	getOwnedDeck,
 } from '../services/deckService';
-import { getExistingChordCards } from '../services/aiCardService';
+import { getExistingChordCards, saveGeneratedCards } from '../services/aiCardService';
 import { getGenerationJob, startGenerationJob } from '../services/aiGenerationJobs';
 import { User } from 'MemoryFlashCore/src/types/User';
 import { getDeckStats, setUserDeckStats } from '../services/statsService';
@@ -105,6 +105,17 @@ router.post('/:id/generate-cards', isAuthenticated, async (req, res, next) => {
 router.get('/:id/generate-cards/:jobId', isAuthenticated, (req, res, next) => {
 	try {
 		return res.json(getGenerationJob(req.params.jobId, (req.user as User)._id.toString()));
+	} catch (error) {
+		next(error);
+	}
+});
+
+router.post('/:id/generated-cards', isAuthenticated, async (req, res, next) => {
+	try {
+		const userId = (req.user as User)._id.toString();
+		const deck = await getOwnedDeck(req.params.id, userId);
+		if (!deck) return res.status(404).json({ error: 'Not found or not authorized' });
+		return res.json({ cards: await saveGeneratedCards(req.params.id, req.body.cards, userId) });
 	} catch (error) {
 		next(error);
 	}
