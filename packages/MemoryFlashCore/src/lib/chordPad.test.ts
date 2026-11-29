@@ -3,6 +3,8 @@ import {
 	CHORD_ROOTS,
 	EMPTY_PENDING,
 	applyPadKey,
+	isPendingRoot,
+	padRootLabel,
 	padRoots,
 	renderPending,
 	startsNewChord,
@@ -56,5 +58,26 @@ describe('chordPad', () => {
 		expect(renderPending(type(['ii°'], roots), 'romanNumerals')).to.equal('ii°');
 		expect(renderPending(type(['ii°', '7'], roots), 'romanNumerals')).to.equal('ii7');
 		expect(renderPending(type(['VI', '/', 'III'], roots), 'romanNumerals')).to.equal('VI/III');
+	});
+
+	it('flips the case of the next numeral when Aa is tapped first', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['Aa', 'IV'], roots), 'romanNumerals')).to.equal('iv');
+		expect(renderPending(type(['IV', 'Aa'], roots), 'romanNumerals')).to.equal('iv');
+		expect(renderPending(type(['IV'], roots), 'romanNumerals')).to.equal('IV');
+		expect(renderPending(type(['Aa', 'Aa', 'IV'], roots), 'romanNumerals')).to.equal('IV');
+		expect(renderPending(type(['Aa', 'IV', 'V'], roots), 'romanNumerals')).to.equal('V');
+		expect(roots.map((r) => padRootLabel(r, type(['Aa'], roots)))).to.deep.equal(
+			'i II III iv v VI VII'.split(' '),
+		);
+		expect(padRootLabel('IV', type(['Aa', 'IV'], roots))).to.equal('IV');
+		expect(isPendingRoot('IV', type(['Aa', 'IV'], roots))).to.equal(true);
+		expect(isPendingRoot('V', type(['Aa', 'IV'], roots))).to.equal(false);
+	});
+
+	it('drops the diminished mark when a numeral is made major', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['vii°', '♭', 'Aa'], roots), 'romanNumerals')).to.equal('bVII');
+		expect(renderPending(type(['Aa', 'vii°', '♭'], roots), 'romanNumerals')).to.equal('bVII');
 	});
 });

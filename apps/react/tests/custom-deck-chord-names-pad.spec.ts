@@ -105,6 +105,11 @@ test('Answer a Chord Memory card with the chord-name pad, then generate cards wi
 	await clickButton('III');
 	await clickButton('/');
 	await expect(output).toHaveScreenshot('roman-numerals-pad.png', screenshotOpts);
+	await clickButton('⌫');
+	await clickButton('⌫');
+	await clickButton('Aa');
+	await expect(output).toHaveScreenshot('roman-numerals-pad-case.png', screenshotOpts);
+	await clickButton('Aa');
 	await clickButton('Chord names');
 
 	await page.goto(`/study/${deckId}/notation`);
