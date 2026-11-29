@@ -8,7 +8,7 @@ import {
 } from '../../lib/schedulers/types';
 import { AnswerType } from '../../types/Cards';
 import { ReduxState } from '../store';
-import { chordInputModeSelector } from './chordInputModeSelector';
+import { usesChordPadSelector } from './chordInputModeSelector';
 import { currDeckWithAttemptsSelector } from './currDeckCardsWithAttempts';
 import { userDeckStatsByDeckIdSelector } from './userDeckStatsByDeckIdSelector';
 
@@ -28,9 +28,9 @@ const deckAcceptsChordNamesSelector = createSelector([currDeckWithAttemptsSelect
 });
 
 export const autoSchedulerSelector = createSelector(
-	[chordInputModeSelector, deckAcceptsChordNamesSelector],
-	(mode, acceptsChordNames): SchedulerId =>
-		mode === 'names' && acceptsChordNames ? 'recall' : 'speed',
+	[usesChordPadSelector, deckAcceptsChordNamesSelector],
+	(usesPad, acceptsChordNames): SchedulerId =>
+		usesPad && acceptsChordNames ? 'recall' : 'speed',
 );
 
 export const activeSchedulerSelector = createSelector(

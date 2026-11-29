@@ -2,10 +2,21 @@ import React from 'react';
 import { Modal } from '../modals/Modal';
 import { MusicNotation } from '../MusicNotation';
 import { Button } from '../ui/Button';
-import { AnswerType, Card, CardTypeEnum, ChordMemoryAnswer } from 'MemoryFlashCore/src/types/Cards';
+import {
+	AnswerType,
+	Card,
+	CardTypeEnum,
+	ChordMemoryAnswer,
+	ChordMemoryChord,
+} from 'MemoryFlashCore/src/types/Cards';
 import { MultiSheetCard } from 'MemoryFlashCore/src/types/MultiSheetCard';
 import { SaxFingerings } from '../sax/SaxFingerings';
 import { displayChordSymbol, prettyChordSymbol } from 'MemoryFlashCore/src/lib/romanNumerals';
+import {
+	chordInputModeSelector,
+	studyNotation,
+} from 'MemoryFlashCore/src/redux/selectors/chordInputModeSelector';
+import { useAppSelector } from 'MemoryFlashCore/src/redux/store';
 
 export const canRevealAnswer = (card: Card): boolean => card.type === CardTypeEnum.MultiSheet;
 
@@ -26,14 +37,28 @@ interface RevealAnswerModalProps {
 	card: Card;
 }
 
+const ChordSymbols: React.FC<{ chord: ChordMemoryChord; answer: ChordMemoryAnswer }> = ({
+	chord,
+	answer,
+}) => {
+	const notation = studyNotation(answer, useAppSelector(chordInputModeSelector));
+	return (
+		<>
+			<span className="font-semibold">
+				{displayChordSymbol(chord, { ...answer, notation })}
+			</span>
+			{notation === 'romanNumerals' && (
+				<span className="caption">{prettyChordSymbol(chord.chordName)}</span>
+			)}
+		</>
+	);
+};
+
 const ChordMemoryReveal: React.FC<{ answer: ChordMemoryAnswer }> = ({ answer }) => (
 	<div className="flex flex-wrap gap-4 justify-center">
 		{answer.chords.map((chord, i) => (
 			<div key={i} className="flex flex-col items-center gap-1">
-				<span className="font-semibold">{displayChordSymbol(chord, answer)}</span>
-				{answer.notation === 'romanNumerals' && (
-					<span className="caption">{prettyChordSymbol(chord.chordName)}</span>
-				)}
+				<ChordSymbols chord={chord} answer={answer} />
 				<div className="flex gap-1">
 					{chord.requiredTones.map((tone) => (
 						<span

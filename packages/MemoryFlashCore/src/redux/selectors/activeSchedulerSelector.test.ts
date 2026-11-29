@@ -2,10 +2,10 @@ import { expect } from 'chai';
 import { activeSchedulerSelector, autoSchedulerSelector } from './activeSchedulerSelector';
 
 describe('activeSchedulerSelector', () => {
-	it('uses recall automatically only for chord-name input on a chord-memory deck', () => {
-		expect(autoSchedulerSelector.resultFunc('names', true)).to.equal('recall');
-		expect(autoSchedulerSelector.resultFunc('names', false)).to.equal('speed');
-		expect(autoSchedulerSelector.resultFunc('piano', true)).to.equal('speed');
+	it('uses recall automatically only for chord pad input on a chord-memory deck', () => {
+		expect(autoSchedulerSelector.resultFunc(true, true)).to.equal('recall');
+		expect(autoSchedulerSelector.resultFunc(true, false)).to.equal('speed');
+		expect(autoSchedulerSelector.resultFunc(false, true)).to.equal('speed');
 	});
 
 	it('lets the deck override beat the automatic choice', () => {
