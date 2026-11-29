@@ -47,7 +47,12 @@ const flipCase = <T extends { root: string; quality: string }>(chord: T): T => (
 const padNumeral = (key: string, pending: PendingChord) =>
 	pending.flipCase ? flipCase(splitNumeral(key)) : splitNumeral(key);
 
+const bassDegree = (key: string): string => splitNumeral(key).root.toUpperCase();
+
+const awaitingBass = (pending: PendingChord): boolean => !!pending.bass && !pending.bass.root;
+
 export function padRootLabel(key: string, pending: PendingChord): string {
+	if (awaitingBass(pending)) return bassDegree(key);
 	const { root, quality } = pending.root ? splitNumeral(key) : padNumeral(key, pending);
 	return root + quality;
 }
@@ -66,8 +71,6 @@ export function renderPending(pending: PendingChord, notation: ChordNotation): s
 	return `${spell(pending, notation)}${pending.quality}${bass}`;
 }
 
-const awaitingBass = (pending: PendingChord): boolean => !!pending.bass && !pending.bass.root;
-
 export const startsNewChord = (pending: PendingChord, key: string, roots: string[]): boolean =>
 	roots.includes(key) && !!pending.root && !awaitingBass(pending);
 
@@ -83,7 +86,7 @@ function applyAccidental(pending: PendingChord, accidental: Accidental): Pending
 
 export function applyPadKey(pending: PendingChord, key: string, roots: string[]): PendingChord {
 	if (roots.includes(key) && awaitingBass(pending))
-		return { ...pending, bass: { ...EMPTY_NOTE, root: splitNumeral(key).root } };
+		return { ...pending, bass: { ...EMPTY_NOTE, root: bassDegree(key) } };
 	if (roots.includes(key)) return { ...EMPTY_PENDING, ...padNumeral(key, pending) };
 	if (key === CASE && !pending.root) return { ...pending, flipCase: !pending.flipCase };
 	if (!pending.root) return pending;

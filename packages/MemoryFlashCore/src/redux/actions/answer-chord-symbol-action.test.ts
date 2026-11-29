@@ -1,4 +1,6 @@
 import { expect } from 'chai';
+import { EMPTY_PENDING, applyPadKey, renderPending } from '../../lib/chordPad';
+import { getDefaultChordMemoryChord } from '../../lib/chordTones';
 import { chordPadSelector } from '../selectors/chordPadSelector';
 import {
 	activeChordInputModeSelector,
@@ -40,6 +42,23 @@ describe('answerChordSymbol', () => {
 		expect(answer(store, 'vi')).to.equal(true);
 		expect(answer(store, 'IV/V')).to.equal(false);
 		expect(answer(store, 'IV/VI')).to.equal(true);
+	});
+
+	it('accepts V over the seventh degree for D/F# in G, but not vii° itself', () => {
+		const card = rhythmCard('a');
+		const chords = [getDefaultChordMemoryChord('D/F#'), getDefaultChordMemoryChord('G')];
+		const store = setupRhythmStore([{ ...card, answer: { ...card.answer, chords, key: 'G' } }]);
+		store.dispatch(settingsActions.setChordInputMode('numerals'));
+		const roots = chordPadSelector(store.getState()).rows[0];
+		const typed = (keys: string[]) =>
+			renderPending(
+				keys.reduce((p, k) => applyPadKey(p, k, roots), EMPTY_PENDING),
+				'romanNumerals',
+			);
+		expect(answer(store, typed(['vii°']))).to.equal(false);
+		expect(answer(store, typed(['V', '/', 'I']))).to.equal(false);
+		expect(answer(store, typed(['V', '/', 'vii°']))).to.equal(true);
+		expect(chordPadSelector(store.getState()).committed).to.deep.equal(['V/VII']);
 	});
 
 	it('grades chord names in chord-name mode', () => {

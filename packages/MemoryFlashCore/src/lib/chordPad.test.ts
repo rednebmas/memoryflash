@@ -75,6 +75,26 @@ describe('chordPad', () => {
 		expect(isPendingRoot('V', type(['Aa', 'IV'], roots))).to.equal(false);
 	});
 
+	it('enters a slash chord bass as a plain scale degree, whatever the key shows', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['V', '/', 'vii°'], roots), 'romanNumerals')).to.equal('V/VII');
+		expect(renderPending(type(['I', '/', 'iii'], roots), 'romanNumerals')).to.equal('I/III');
+		expect(renderPending(type(['IV', '/', 'vii°', '♭'], roots), 'romanNumerals')).to.equal(
+			'IV/bVII',
+		);
+		expect(roots.map((r) => padRootLabel(r, type(['V', '/'], roots)))).to.deep.equal(
+			'I II III IV V VI VII'.split(' '),
+		);
+		expect(roots.map((r) => padRootLabel(r, type(['V', '/', 'vii°'], roots)))).to.deep.equal(
+			roots,
+		);
+	});
+
+	it('keeps vii° diminished when it is the chord, not the bass', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['vii°'], roots), 'romanNumerals')).to.equal('vii°');
+	});
+
 	it('drops the diminished mark when a numeral is made major', () => {
 		const roots = padRoots('romanNumerals', 'G');
 		expect(renderPending(type(['vii°', '♭', 'Aa'], roots), 'romanNumerals')).to.equal('bVII');
