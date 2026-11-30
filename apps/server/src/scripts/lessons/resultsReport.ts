@@ -20,6 +20,7 @@ const zPass = z
 		clean: z.boolean(),
 		offMs: z.number().nullable(),
 		missedBars: z.array(z.number()),
+		covered: z.number(),
 	})
 	.partial();
 const zTime = z.object({ seconds: z.number() }).partial();
@@ -53,12 +54,13 @@ const passesText = (results: LessonResultFields[]) => {
 };
 
 const passLine = (result: LessonResultFields, timeZone?: string) => {
-	const { tempo, clickOn, share, clean, offMs, missedBars } = passOf(result);
+	const { tempo, clickOn, share, clean, offMs, missedBars, covered } = passOf(result);
 	return [
 		'   ',
 		startText(result.at, timeZone),
 		`♩${tempo ?? '?'}`,
 		clickOn === undefined ? 'click ?' : `click ${clickOn ? 'on' : 'off'}`,
+		...(covered === undefined ? [] : [counted(covered, 'beat covered', 'beats covered')]),
 		share === undefined ? '?%' : `${Math.round(share * 100)}%`,
 		clean ? 'clean' : 'not clean',
 		...(offMs == null ? [] : [`${Math.round(offMs)} ms from the click`]),

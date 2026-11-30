@@ -13,7 +13,7 @@ const RESULTS = [
 	passResult('p-1', { at: at('06:05:00.000') }),
 	passResult('p-2', {
 		at: at('06:06:10.000'),
-		body: '{"tempo":60,"clickOn":true,"share":0.778,"clean":false,"offMs":31.4,"missedBars":[2,3]}',
+		body: '{"tempo":60,"clickOn":true,"share":0.778,"clean":false,"offMs":31.4,"missedBars":[2,3],"covered":2}',
 	}),
 	passResult('t-1', {
 		kind: 'time',
@@ -24,7 +24,7 @@ const RESULTS = [
 		targetId: 'step-2',
 		at: at('06:20:00.000'),
 		device: "Sam's iPhone",
-		body: '{"tempo":100,"clickOn":false,"share":1,"clean":true,"offMs":null}',
+		body: '{"tempo":100,"clickOn":false,"share":1,"clean":true,"offMs":null,"covered":0}',
 	}),
 	passResult('t-2', {
 		kind: 'time',
@@ -57,9 +57,9 @@ describe('lesson results report', () => {
 			'2026-11-29  Slip note on I, IV, V',
 			'   score-1  Key of C  2 passes, 1 clean  0:01:14 spent',
 			"     Sun, 29 Nov 2026, 22:05  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad",
-			"     Sun, 29 Nov 2026, 22:06  ♩60  click on  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:06  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
 			'   step-2  Improvise  1 pass, 1 clean  0:00:00 spent',
-			"     Sun, 29 Nov 2026, 22:20  ♩100  click off  100%  clean  Sam's iPhone",
+			"     Sun, 29 Nov 2026, 22:20  ♩100  click off  0 beats covered  100%  clean  Sam's iPhone",
 			'   free-play  Free play  0:10:12 spent',
 			'2026-12-25',
 			'   score-9  1 pass, 0 clean  0:00:00 spent',
