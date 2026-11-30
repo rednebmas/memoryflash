@@ -28,6 +28,14 @@ Playwright screenshot tests run locally. Ports are derived from the checkout pat
 
 Run the relevant specs after any change under `apps/react/src`.
 
+## MIDI Recordings
+
+MIDI Trainer uploads everything played on the keyboard as session logs to `/midi-recordings`. The endpoint, storage, log format and timing rules are in `docs/midi-recordings.md`.
+
+- Recordings never go through practice sync: every device downloads every practice-sync batch.
+- The server stores each log exactly as uploaded and never interprets it. Conversion happens on the Mac, from the raw log, so it can be redone.
+- `scripts/midi-recordings.sh <email> [--since YYYY-MM-DD]` downloads one user's sessions from prod (read-only) and writes a Standard MIDI File beside each log.
+
 ## Bug Reports (bug-watch)
 
 Users file reports from the floating bug button. `/bug-watch` (`.claude/skills/bug-watch/`) watches prod Mongo and dispatches an agent per admin report that fixes it in its own worktree and ships it via `finish-task.sh`.

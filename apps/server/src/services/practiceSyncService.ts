@@ -1,12 +1,13 @@
 import { Err } from '../middleware';
 import { PracticeSyncBatch } from '../models/PracticeSyncBatch';
 import { PracticeSyncState } from '../models/PracticeSyncState';
+import { decodeBase64 } from '../utils/base64';
+import { nullOnDuplicateKey } from '../utils/duplicateKey';
 
 export const MAX_PAYLOAD_CHARS = 6_000_000;
 export const MAX_PAGE_BYTES = 3_000_000;
 const MAX_PAGE_BATCHES = 500;
 const MAX_TRIES = 10;
-const DUPLICATE_KEY = 11000;
 
 export type EnrollInput = { deviceId: string; deviceName: string };
 export type ListBatchesInput = { generation: number; after: number; device: number };
@@ -21,11 +22,6 @@ const firstResult = async <T>(attempt: () => Promise<T | null>): Promise<T> => {
 		if (result) return result;
 	}
 	throw new Err('practice sync is busy, try again', 503);
-};
-
-const nullOnDuplicateKey = (error: Error & { code?: number }) => {
-	if (error.code !== DUPLICATE_KEY) throw error;
-	return null;
 };
 
 const ensureState = (userId: string) =>
@@ -77,13 +73,6 @@ export const enrollDevice = async (userId: string, input: EnrollInput) => {
 	};
 };
 
-const decodePayload = (payload: string) => {
-	if (payload.length > MAX_PAYLOAD_CHARS) throw new Err('payload too large', 413);
-	const decoded = Buffer.from(payload, 'base64');
-	if (decoded.toString('base64') !== payload) throw new Err('payload must be base64', 400);
-	return decoded;
-};
-
 const appendBatch = async (scope: BatchScope, device: number, payload: Buffer) => {
 	const seq = (await headOf(scope)) + 1;
 	const batch = { ...scope, seq, device, payload, bytes: payload.length };
@@ -92,7 +81,7 @@ const appendBatch = async (scope: BatchScope, device: number, payload: Buffer) =
 
 export const uploadBatch = async (userId: string, input: UploadBatchInput) => {
 	const scope = { userId, generation: input.generation };
-	const payload = decodePayload(input.payload);
+	const payload = decodeBase64(input.payload, 'payload', MAX_PAYLOAD_CHARS);
 	const state = await requireState(scope);
 	if (!state.devices.some((d) => d.number === input.device)) {
 		throw new Err('device is not enrolled', 400);
