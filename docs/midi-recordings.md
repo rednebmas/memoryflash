@@ -61,7 +61,7 @@ A marker line has `marker` (a name) and sometimes `info` (an object of strings):
 | Marker                                                | `info`                                                                                       |
 | ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `sessionStarted` (always the first line)              | `format` (`"1"`), `session`, `device`, `app`, `ticksNumer`, `ticksDenom`, `appState`, `link` |
-| `sessionEnded` (missing if the app was killed)        | `reason`                                                                                     |
+| `sessionEnded` (missing if the app was killed)        | `reason` (`silence` or `full`)                                                               |
 | `enteredBackground`, `enteredForeground`              |                                                                                              |
 | `bluetoothLinkConnected`, `bluetoothLinkDisconnected` | `name`                                                                                       |
 | `audioInterruptionBegan`, `audioInterruptionEnded`    |                                                                                              |
@@ -71,7 +71,7 @@ A marker line has `marker` (a name) and sometimes `info` (an object of strings):
 Readers skip any line they cannot parse (the last line of a log can be cut off mid-write) and keep markers they do not know.
 
 ```
-{"host":1000,"info":{"app":"2.1 (10)","appState":"active","device":"Sam's iPad","format":"1","link":"MD-BT01","session":"5B0C1A2E-0000-4000-8000-000000000001","ticksDenom":"3","ticksNumer":"125"},"marker":"sessionStarted","wall":"2026-11-29T20:00:00.000Z"}
+{"host":1000,"info":{"app":"2.1 (10)","appState":"foreground","device":"Sam's iPad","format":"1","link":"MD-BT01","session":"5B0C1A2E-0000-4000-8000-000000000001","ticksDenom":"3","ticksNumer":"125"},"marker":"sessionStarted","wall":"2026-11-29T20:00:00.000Z"}
 {"bytes":"8080903c64","host":1200,"source":"MD-BT01","transport":"ble","wall":"2026-11-29T20:00:10.000Z"}
 {"bytes":"903c64","host":1300,"source":"Nord Stage 4","transport":"coremidi","wall":"2026-11-29T20:00:10.100Z"}
 {"host":1400,"marker":"enteredBackground","wall":"2026-11-29T20:00:40.000Z"}
