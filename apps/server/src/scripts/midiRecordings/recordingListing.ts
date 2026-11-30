@@ -1,17 +1,7 @@
 import { DownloadedSession } from './downloadRecordings';
+import { notesText, startText } from './sessionLines';
 
 const pad = (value: number) => String(value).padStart(2, '0');
-
-const startOf = ({ startedAt }: DownloadedSession, timeZone?: string) =>
-	startedAt.toLocaleString('en-GB', {
-		timeZone,
-		weekday: 'short',
-		day: '2-digit',
-		month: 'short',
-		year: 'numeric',
-		hour: '2-digit',
-		minute: '2-digit',
-	});
 
 const duration = ({ startedAt, endedAt }: DownloadedSession) => {
 	const seconds = Math.max(0, Math.round((endedAt.getTime() - startedAt.getTime()) / 1000));
@@ -20,16 +10,14 @@ const duration = ({ startedAt, endedAt }: DownloadedSession) => {
 };
 
 const notes = ({ noteCount, problem }: DownloadedSession) =>
-	noteCount === undefined
-		? `not converted: ${problem}`
-		: `${noteCount.toLocaleString('en-US')} notes`;
+	noteCount === undefined ? `not converted: ${problem}` : notesText(noteCount);
 
 const row = (session: DownloadedSession, timeZone?: string) =>
 	[
 		' ',
-		startOf(session, timeZone),
+		startText(session.startedAt, timeZone),
 		duration(session),
-		notes(session).padStart(12),
+		notes(session),
 		session.deviceName,
 		`${session.stem}.mid${session.isNew ? ' (new)' : ''}`,
 	].join('  ');

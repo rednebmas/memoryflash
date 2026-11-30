@@ -97,7 +97,7 @@ describe('downloadRecordings', () => {
 		expect(listing.split('\n')).to.deep.equal([
 			`MIDI recordings for sam@example.com: 2 sessions, 2 new, in ${dir}`,
 			`   Sun, 29 Nov 2026, 12:00  0:10:30       3 notes  Sam's iPad  ${STEM}.mid (new)`,
-			"   Mon, 30 Nov 2026, 12:00  0:10:30  not converted: log has no sessionStarted line  Sam's iPad  20261130T200000Z-headless.mid (new)",
+			"   Mon, 30 Nov 2026, 12:00  0:10:30  not converted: log has no usable sessionStarted line  Sam's iPad  20261130T200000Z-headless.mid (new)",
 		]);
 	});
 });

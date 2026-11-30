@@ -36,6 +36,7 @@ MIDI Trainer uploads everything played on the keyboard as session logs to `/midi
 - Recordings never go through practice sync: every device downloads every practice-sync batch.
 - The server stores each log exactly as uploaded and never interprets it. Conversion happens on the Mac, from the raw log, so it can be redone.
 - `scripts/midi-recordings.sh sam@riker.tech [--since YYYY-MM-DD]` downloads his sessions from prod (read-only) and writes a Standard MIDI File beside each log.
+- `scripts/midi-sessions.sh <session.jsonl or folder>…` converts and lists logs already on the Mac (copied off the iPad), with no database or network. MIDI Trainer's pull script calls it, so keep its one-line-per-session output and exit codes stable.
 
 ## Bug Reports (bug-watch)
 

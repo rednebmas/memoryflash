@@ -66,15 +66,15 @@ A MIDI line also has:
 
 A marker line has `marker` (a name) and sometimes `info` (an object of strings):
 
-| Marker                                                | `info`                                                                                       |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `sessionStarted` (always the first line)              | `format` (`"1"`), `session`, `device`, `app`, `ticksNumer`, `ticksDenom`, `appState`, `link` |
-| `sessionEnded` (missing if the app was killed)        | `reason` (`silence` or `full`)                                                               |
-| `enteredBackground`, `enteredForeground`              |                                                                                              |
-| `bluetoothLinkConnected`, `bluetoothLinkDisconnected` | `name`                                                                                       |
-| `audioInterruptionBegan`, `audioInterruptionEnded`    |                                                                                              |
-| `midiSetupChanged`                                    |                                                                                              |
-| `backgroundAudioStarted`, `backgroundAudioStopped`    |                                                                                              |
+| Marker                                                | `info`                                                                                                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `sessionStarted` (always the first line)              | `format` (`"1"`), `session`, `device`, `app`, `ticksNumer`, `ticksDenom`, `appState`, `link`                            |
+| `sessionEnded` (missing if the app was killed)        | `reason`: `silence`, `full`, or `stopped` (recording was switched off because the account signed out or may not record) |
+| `enteredBackground`, `enteredForeground`              |                                                                                                                         |
+| `bluetoothLinkConnected`, `bluetoothLinkDisconnected` | `name`                                                                                                                  |
+| `audioInterruptionBegan`, `audioInterruptionEnded`    |                                                                                                                         |
+| `midiSetupChanged`                                    |                                                                                                                         |
+| `backgroundAudioStarted`, `backgroundAudioStopped`    |                                                                                                                         |
 
 Readers skip any line they cannot parse (the last line of a log can be cut off mid-write) and keep markers they do not know.
 
@@ -94,6 +94,28 @@ scripts/midi-recordings.sh sam@riker.tech [--since YYYY-MM-DD]
 It reads prod Mongo through `scripts/prod-ts.sh` and writes nothing to the database. For each session it saves `<start in UTC>-<first 8 characters of the session id>.jsonl` and a `.mid` beside it in `~/Library/Application Support/piano-coach/midi/` (set `MIDI_RECORDINGS_DIR` to use another folder), skips sessions whose log is already there, and prints every session's local start time, length, note count and device. `--since` is a local date. A note is a note-on with a velocity above zero.
 
 Code: `apps/server/src/scripts/midiRecordings/`.
+
+## Converting session logs already on the Mac
+
+```bash
+scripts/midi-sessions.sh <session.jsonl or folder>…
+```
+
+For logs copied straight off the iPad. It uses no database, no network and no `.env`, and runs from any directory. For each `.jsonl` named, and each one directly inside a folder named (in name order), it writes the `.mid` beside it, replacing an older one, because a log the app is still writing grows between copies. Then it prints one line per session, oldest first:
+
+```
+   Sun, 29 Nov 2026, 18:00  last MIDI 18:00:02        1 note  enteredBackground×2 backgroundAudioStarted×1 enteredForeground×1  ended (silence)  session-20261129T180000Z-ended.mid
+   Sun, 29 Nov 2026, 19:10  last MIDI 19:10:03       2 notes  enteredBackground×1  open  session-20261129T200000Z-open.mid  1 cut-off line
+   session-broken.jsonl  could not be read: log has no usable sessionStarted line
+```
+
+- The columns are the local start time, the time of the last MIDI line, the note count, each marker with how many times it was seen (`sessionStarted` and `sessionEnded` are left out), the state, and the MIDI file.
+- The state is `open` when the log has no `sessionEnded` line (the app is still writing it, or was killed), otherwise `ended (<reason>)`.
+- A log copied while the app was writing can end mid-line. That line is skipped and the session's line ends with `1 cut-off line`.
+- A log with no usable `sessionStarted` line (none, or one without `ticksNumer` and `ticksDenom`) gets a `could not be read` line and no `.mid`; the rest are still converted.
+- It exits 0, unless no `.jsonl` was found at all, which prints one line and exits 1.
+
+Both commands use the same parser and converter.
 
 ### What is in the MIDI file
 

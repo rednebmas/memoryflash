@@ -23,7 +23,7 @@ export const marker = (ms: number, name: string, info?: Record<string, string>) 
 export const midi = (ms: number, transport: 'ble' | 'coremidi', source: string, bytes: string) =>
 	JSON.stringify({ ...stamp(ms), source, transport, bytes });
 
-export const sessionStarted = () => marker(0, 'sessionStarted', HEADER);
+export const sessionStarted = (ms = 0) => marker(ms, 'sessionStarted', HEADER);
 
 /** A short session from two keyboards, with the last line cut off mid-write. */
 export const SESSION_LOG = [
