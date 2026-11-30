@@ -1,4 +1,5 @@
 import { BugReport, BugReportStatus } from '../models/BugReport';
+import { listsEmail } from '../utils/emailList';
 
 export type BugReportInput = {
 	description: string;
@@ -16,12 +17,7 @@ const MAX_TEXT = 10000;
 const MAX_ERRORS = 30;
 const MAX_SCREENSHOT = 1_500_000;
 
-export const isAdminEmail = (email: string) =>
-	(process.env.ADMIN_EMAILS ?? '')
-		.split(',')
-		.map((e) => e.trim().toLowerCase())
-		.filter(Boolean)
-		.includes(email.toLowerCase());
+export const isAdminEmail = (email: string) => listsEmail(process.env.ADMIN_EMAILS ?? '', email);
 
 const clip = (value: string | undefined, max = MAX_TEXT) => (value ?? '').slice(0, max);
 

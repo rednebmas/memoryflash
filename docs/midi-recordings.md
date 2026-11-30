@@ -2,9 +2,17 @@
 
 MIDI Trainer records every MIDI event from Sam's keyboard and uploads each finished session here. The server keeps the logs; a script on the Mac downloads them and turns each into a Standard MIDI File for analysis.
 
+## Who may record
+
+Recording is for Sam's own account only: `sam@riker.tech`. The list of accounts lives in `apps/server/src/services/midiRecordingPermission.ts` and is compared with the signed-in user's email, ignoring case. Setting the `MIDI_RECORDING_EMAILS` environment variable to a comma-separated list replaces it (tests and a local server use this to allow a test user); unset or empty means the default.
+
 ## Endpoints
 
-All three need a signed-in session (the same cookie as the rest of the API) and only ever see the caller's own recordings. Code: `apps/server/src/routes/midiRecordingsRouter.ts`, `apps/server/src/services/midiRecordingService.ts`.
+All four need a signed-in session (the same cookie as the rest of the API) and answer `401` without one. Upload, list and fetch answer `403 { "msg": "MIDI recording is not available for this account" }` to an account that may not record, and only ever see the caller's own recordings. Code: `apps/server/src/routes/midiRecordingsRouter.ts`, `apps/server/src/services/midiRecordingService.ts`.
+
+### `GET /midi-recordings/permission`
+
+Answers `200 { "mayRecord": true }` or `200 { "mayRecord": false }` for any signed-in user. MIDI Trainer asks this, and deletes the recordings it holds when the answer is `false`.
 
 ### `POST /midi-recordings`
 
@@ -80,7 +88,7 @@ Readers skip any line they cannot parse (the last line of a log can be cut off m
 ## Downloading and converting on the Mac
 
 ```bash
-scripts/midi-recordings.sh <email> [--since YYYY-MM-DD]
+scripts/midi-recordings.sh sam@riker.tech [--since YYYY-MM-DD]
 ```
 
 It reads prod Mongo through `scripts/prod-ts.sh` and writes nothing to the database. For each session it saves `<start in UTC>-<first 8 characters of the session id>.jsonl` and a `.mid` beside it in `~/Library/Application Support/piano-coach/midi/` (set `MIDI_RECORDINGS_DIR` to use another folder), skips sessions whose log is already there, and prints every session's local start time, length, note count and device. `--since` is a local date. A note is a note-on with a velocity above zero.

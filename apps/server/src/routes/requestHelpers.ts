@@ -3,7 +3,8 @@ import { z } from 'zod';
 import { User } from 'MemoryFlashCore/src/types/User';
 import { Err } from '../middleware';
 
-export const userIdOf = (req: Request) => (req.user as User)._id.toString();
+export const userOf = (req: Request) => req.user as User;
+export const userIdOf = (req: Request) => userOf(req)._id.toString();
 
 export const parse = <T, Input>(schema: z.ZodType<T, z.ZodTypeDef, Input>, input: object): T => {
 	const result = schema.safeParse(input);
