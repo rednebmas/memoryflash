@@ -12,6 +12,8 @@ import { communityRouter } from './communityRouter';
 import { bugReportRouter } from './bugReportRouter';
 import { practiceSyncRouter } from './practiceSyncRouter';
 import { midiRecordingsRouter } from './midiRecordingsRouter';
+import { lessonsRouter } from './lessonsRouter';
+import { appLinksRouter } from './appLinksRouter';
 
 const router = Router();
 
@@ -30,6 +32,8 @@ router.use('/community', communityRouter);
 router.use('/bug-reports', bugReportRouter);
 router.use('/practice-sync', practiceSyncRouter);
 router.use('/midi-recordings', midiRecordingsRouter);
+router.use('/lessons', lessonsRouter);
+router.use(appLinksRouter);
 
 if (process.env.USE_MEMORY_DB === 'true') {
 	router.use('/test', testRouter);

@@ -1,17 +1,11 @@
 import { expect } from 'chai';
-import express from 'express';
-import { AddressInfo } from 'net';
-import { Server } from 'http';
-import { Types } from 'mongoose';
-import 'passport';
 import { deflateRawSync } from 'zlib';
 import { setupDBConnectionForTesting } from '../config/test-setup';
-import { customErrorHandler } from '../middleware';
 import { MidiRecording } from '../models/MidiRecording';
 import { DEFAULT_RECORDING_EMAILS, mayRecord } from '../services/midiRecordingPermission';
 import { midiRecordingsRouter } from './midiRecordingsRouter';
+import { serveRouter, silenceErrorLog, testUser } from './testRoutes';
 
-type TestUser = { _id: Types.ObjectId; email: string };
 type Answer = {
 	mayRecord?: boolean;
 	sessionId?: string;
@@ -22,8 +16,8 @@ type Answer = {
 
 const LOG = '{"host":1000,"marker":"sessionStarted","wall":"2026-11-29T20:00:00.000Z"}\n';
 const REFUSAL = { msg: 'MIDI recording is not available for this account' };
-const ALLOWED: TestUser = { _id: new Types.ObjectId(), email: 'allowed@example.com' };
-const OTHER: TestUser = { _id: new Types.ObjectId(), email: 'other@example.com' };
+const ALLOWED = testUser('allowed@example.com');
+const OTHER = testUser('other@example.com');
 const USERS = [ALLOWED, OTHER];
 const UPLOAD = {
 	sessionId: 'AAAA-1',
@@ -34,46 +28,14 @@ const UPLOAD = {
 	log: deflateRawSync(Buffer.from(LOG)).toString('base64'),
 };
 
-const signedInAs = (): express.RequestHandler => (req, res, next) => {
-	const user = USERS.find(({ email }) => email === req.header('x-test-user'));
-	req.user = user as typeof req.user;
-	req.isAuthenticated = (() => Boolean(req.user)) as typeof req.isAuthenticated;
-	next();
-};
-
-const testApp = () =>
-	express()
-		.use(express.json())
-		.use(signedInAs())
-		.use('/midi-recordings', midiRecordingsRouter)
-		.use(customErrorHandler);
-
 describe('midiRecordingsRouter', () => {
 	setupDBConnectionForTesting();
-	let server: Server;
+	silenceErrorLog();
+	const { server, call } = serveRouter<Answer>('/midi-recordings', midiRecordingsRouter, USERS);
 	let configured: string | undefined;
-	const quiet = { error: console.error, trace: console.trace };
 
-	const call = async (user: TestUser | undefined, method: string, path = '', body?: object) => {
-		const { port } = server.address() as AddressInfo;
-		const response = await fetch(`http://127.0.0.1:${port}/midi-recordings${path}`, {
-			method,
-			headers: { 'Content-Type': 'application/json', 'x-test-user': user?.email ?? '' },
-			body: body && JSON.stringify(body),
-		});
-		return { status: response.status, body: (await response.json()) as Answer };
-	};
-
-	before(async () => {
-		await MidiRecording.init();
-		server = testApp().listen(0);
-		console.error = console.trace = () => undefined;
-	});
-
-	after(() => {
-		Object.assign(console, quiet);
-		server.close();
-	});
+	before(() => MidiRecording.init());
+	after(() => server.close());
 
 	beforeEach(() => {
 		configured = process.env.MIDI_RECORDING_EMAILS;

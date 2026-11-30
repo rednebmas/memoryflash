@@ -1,13 +1,8 @@
 import { DownloadedSession } from './downloadRecordings';
-import { notesText, startText } from './sessionLines';
+import { durationText, notesText, startText } from './sessionLines';
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
-const duration = ({ startedAt, endedAt }: DownloadedSession) => {
-	const seconds = Math.max(0, Math.round((endedAt.getTime() - startedAt.getTime()) / 1000));
-	const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor((seconds % 3600) / 60)];
-	return `${hours}:${pad(minutes)}:${pad(seconds % 60)}`;
-};
+const duration = ({ startedAt, endedAt }: DownloadedSession) =>
+	durationText((endedAt.getTime() - startedAt.getTime()) / 1000);
 
 const notes = ({ noteCount, problem }: DownloadedSession) =>
 	noteCount === undefined ? `not converted: ${problem}` : notesText(noteCount);

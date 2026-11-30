@@ -8,11 +8,11 @@ import { Deck } from '../../models/Deck';
 import { User } from '../../models/User';
 import { UserDeckStats } from '../../models/UserDeckStats';
 import { UserStats } from '../../models/UserStats';
+import { READ_ONLY, run } from '../prodScript';
 import { distinct } from './practiceDays';
 import { PracticeData, practiceReport } from './practiceReport';
 
 const USAGE = 'Usage: practice-stats.sh <email> [--days 14] [--weeks 8]';
-const READ_ONLY = { autoIndex: false, autoCreate: false };
 
 const cardLabel = ({ question, uid }: CardDoc) => {
 	const text = question.presentationModes?.flatMap((m) => ('text' in m ? [m.text] : []))[0];
@@ -64,7 +64,4 @@ const main = async () => {
 	console.log(practiceReport(data, options));
 };
 
-main().catch((err: Error) => {
-	console.error(err.message);
-	process.exit(1);
-});
+run(main);

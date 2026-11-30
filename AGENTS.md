@@ -38,6 +38,16 @@ MIDI Trainer uploads everything played on the keyboard as session logs to `/midi
 - `scripts/midi-recordings.sh sam@riker.tech [--since YYYY-MM-DD]` downloads his sessions from prod (read-only) and writes a Standard MIDI File beside each log.
 - `scripts/midi-sessions.sh <session.jsonl or folder>…` converts and lists logs already on the Mac (copied off the iPad), with no database or network. MIDI Trainer's pull script calls it, so keep its one-line-per-session output and exit codes stable.
 
+## Lessons
+
+Sam's piano lessons reach MIDI Trainer through `/lessons`: the app downloads the signed-in account's lesson bundles and uploads each pass and the time spent. Endpoints, storage, the scripts and the calendar link are in `docs/lessons.md`.
+
+- The bundle format belongs to the piano coach (`~/code/brain/piano/lesson-bundle.md`). The server reads only the `lesson.json` fields `docs/lessons.md` lists, stores every file as uploaded, and never reads a result's `body`.
+- `scripts/lesson-bundles.sh sam@riker.tech <bundle folder>…` uploads bundles to prod (it writes); `--list` shows what is stored and `--remove <id>` deletes one. Keep its one-line-per-bundle output and exit codes stable: the coach's lesson top-up calls it.
+- `scripts/lesson-results.sh sam@riker.tech [--since YYYY-MM-DD]` prints his passes and time spent (read-only). The coach reads it in place of the old lessons page's timers.
+- A result is stored once: the first upload of an id wins, so the app can retry safely. Results never go through practice sync.
+- The calendar link is `https://mflash-api.riker.tech/lessons/open/<date>`. `/.well-known/apple-app-site-association` lets iOS hand that link to MIDI Trainer; changing the app's team or bundle id means changing `lessonLinks.ts`.
+
 ## Bug Reports (bug-watch)
 
 Users file reports from the floating bug button. `/bug-watch` (`.claude/skills/bug-watch/`) watches prod Mongo and dispatches an agent per admin report that fixes it in its own worktree and ships it via `finish-task.sh`.

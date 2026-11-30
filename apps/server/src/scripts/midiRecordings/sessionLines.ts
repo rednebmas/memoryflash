@@ -13,6 +13,15 @@ export const startText = (startedAt: Date, timeZone?: string) =>
 		minute: '2-digit',
 	});
 
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** A length of time as hours:minutes:seconds. */
+export const durationText = (seconds: number) => {
+	const whole = Math.max(0, Math.round(seconds));
+	const [hours, minutes] = [Math.floor(whole / 3600), Math.floor((whole % 3600) / 60)];
+	return `${hours}:${pad(minutes)}:${pad(whole % 60)}`;
+};
+
 export const notesText = (noteCount: number) =>
 	`${noteCount.toLocaleString('en-US')} note${noteCount === 1 ? '' : 's'}`.padStart(12);
 
