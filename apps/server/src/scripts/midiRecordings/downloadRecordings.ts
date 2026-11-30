@@ -1,8 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { MidiRecordingMeta } from '../../models/MidiRecording';
 import { fetchRecording, inflateLog, listRecordings } from '../../services/midiRecordingService';
 import { convertSession } from './convertSession';
+import { writeWhole } from './writeWhole';
 
 const EVERYTHING = 1_000_000;
 
@@ -16,11 +17,6 @@ export type DownloadedSession = MidiRecordingMeta & {
 export const fileStem = ({ startedAt, sessionId }: MidiRecordingMeta) => {
 	const stamp = startedAt.toISOString().replace(/[-:]|\.\d+/g, '');
 	return `${stamp}-${sessionId.slice(0, 8).toLowerCase()}`;
-};
-
-const writeWhole = (path: string, content: Buffer) => {
-	writeFileSync(`${path}.part`, content);
-	renameSync(`${path}.part`, path);
 };
 
 const downloadLog = async (userId: string, sessionId: string, path: string) => {

@@ -67,8 +67,10 @@ describe('convertSession', () => {
 		expect(converted.skippedLines).to.equal(1);
 	});
 
-	it('refuses a log without a sessionStarted line', () => {
+	it('refuses a log without a usable sessionStarted line', () => {
+		const noTicks = marker(0, 'sessionStarted', { format: '1' });
 		expect(() => convertSession(marker(0, 'enteredBackground'))).to.throw('sessionStarted');
+		expect(() => convertSession(noTicks)).to.throw('no usable sessionStarted line');
 	});
 });
 
