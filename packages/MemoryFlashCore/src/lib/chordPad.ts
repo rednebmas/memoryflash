@@ -3,7 +3,11 @@ import { diatonicRomanNumerals } from './romanNumerals';
 
 type Accidental = '' | 'b' | '#';
 type PendingNote = { root: string; accidental: Accidental };
-export type PendingChord = PendingNote & { quality: string; bass: PendingNote | null };
+export type PendingChord = PendingNote & {
+	quality: string;
+	bass: PendingNote | null;
+	flipCase?: boolean;
+};
 
 const EMPTY_NOTE: PendingNote = { root: '', accidental: '' };
 export const EMPTY_PENDING: PendingChord = { ...EMPTY_NOTE, quality: '', bass: null };
@@ -12,8 +16,9 @@ export const CHORD_ROOTS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 export const BACKSPACE = '⌫';
 export const ENTER = '✓';
 export const SLASH = '/';
+export const CASE = 'Aa';
 const CHORD_MODIFIERS = ['♭', '♯', 'm', '7', 'maj7', 'm7', 'dim'];
-const ROMAN_MODIFIERS = ['♭', '♯', 'Aa', '7', 'maj7', '°', 'ø7'];
+const ROMAN_MODIFIERS = ['♭', '♯', CASE, '7', 'maj7', '°', 'ø7'];
 const EXTRAS = ['sus4', 'sus2', 'add9', '6', SLASH, BACKSPACE, ENTER];
 
 export const padRoots = (notation: ChordNotation, key?: string): string[] =>
@@ -33,6 +38,28 @@ const splitNumeral = (numeral: string): { root: string; quality: string } => {
 const toggleCase = (root: string): string =>
 	root === root.toUpperCase() ? root.toLowerCase() : root.toUpperCase();
 
+const flipCase = <T extends { root: string; quality: string }>(chord: T): T => ({
+	...chord,
+	root: toggleCase(chord.root),
+	quality: chord.quality === '°' ? '' : chord.quality,
+});
+
+const padNumeral = (key: string, pending: PendingChord) =>
+	pending.flipCase ? flipCase(splitNumeral(key)) : splitNumeral(key);
+
+const bassDegree = (key: string): string => splitNumeral(key).root.toUpperCase();
+
+const awaitingBass = (pending: PendingChord): boolean => !!pending.bass && !pending.bass.root;
+
+export function padRootLabel(key: string, pending: PendingChord): string {
+	if (awaitingBass(pending)) return bassDegree(key);
+	const { root, quality } = pending.root ? splitNumeral(key) : padNumeral(key, pending);
+	return root + quality;
+}
+
+export const isPendingRoot = (key: string, pending: PendingChord): boolean =>
+	!!pending.root && splitNumeral(key).root.toLowerCase() === pending.root.toLowerCase();
+
 const spell = (note: PendingNote, notation: ChordNotation): string =>
 	notation === 'romanNumerals'
 		? `${note.accidental}${note.root}`
@@ -43,8 +70,6 @@ export function renderPending(pending: PendingChord, notation: ChordNotation): s
 	const bass = pending.bass ? `/${spell(pending.bass, notation)}` : '';
 	return `${spell(pending, notation)}${pending.quality}${bass}`;
 }
-
-const awaitingBass = (pending: PendingChord): boolean => !!pending.bass && !pending.bass.root;
 
 export const startsNewChord = (pending: PendingChord, key: string, roots: string[]): boolean =>
 	roots.includes(key) && !!pending.root && !awaitingBass(pending);
@@ -61,13 +86,14 @@ function applyAccidental(pending: PendingChord, accidental: Accidental): Pending
 
 export function applyPadKey(pending: PendingChord, key: string, roots: string[]): PendingChord {
 	if (roots.includes(key) && awaitingBass(pending))
-		return { ...pending, bass: { ...EMPTY_NOTE, root: splitNumeral(key).root } };
-	if (roots.includes(key)) return { ...EMPTY_PENDING, ...splitNumeral(key) };
+		return { ...pending, bass: { ...EMPTY_NOTE, root: bassDegree(key) } };
+	if (roots.includes(key)) return { ...EMPTY_PENDING, ...padNumeral(key, pending) };
+	if (key === CASE && !pending.root) return { ...pending, flipCase: !pending.flipCase };
 	if (!pending.root) return pending;
 	if (key === '♭' || key === 'b') return applyAccidental(pending, 'b');
 	if (key === '♯' || key === '#') return applyAccidental(pending, '#');
 	if (key === SLASH) return { ...pending, bass: pending.bass ? null : EMPTY_NOTE };
-	if (key === 'Aa') return { ...pending, root: toggleCase(pending.root) };
+	if (key === CASE) return flipCase(pending);
 	if (key === BACKSPACE) return backspace(pending);
 	if (key === 'dim' || key === '°') return { ...pending, quality: key === '°' ? '°' : 'dim' };
 	return { ...pending, quality: pending.quality === key ? '' : key };

@@ -11,12 +11,13 @@ import {
 	importDeck,
 	getOwnedDeck,
 } from '../services/deckService';
-import { getExistingChordCards } from '../services/aiCardService';
+import { getExistingChordCards, saveGeneratedCards } from '../services/aiCardService';
 import { getGenerationJob, startGenerationJob } from '../services/aiGenerationJobs';
 import { User } from 'MemoryFlashCore/src/types/User';
 import { getDeckStats, setUserDeckStats } from '../services/statsService';
 import { zSchedulerSettings } from 'MemoryFlashCore/src/lib/schedulers/types';
 import { zRhythmSettings } from 'MemoryFlashCore/src/lib/rhythm/types';
+import { zSkippedCards } from 'MemoryFlashCore/src/lib/skippedCards';
 import { Err } from '../middleware/errorHandler';
 
 const router = Router();
@@ -109,6 +110,17 @@ router.get('/:id/generate-cards/:jobId', isAuthenticated, (req, res, next) => {
 	}
 });
 
+router.post('/:id/generated-cards', isAuthenticated, async (req, res, next) => {
+	try {
+		const userId = (req.user as User)._id.toString();
+		const deck = await getOwnedDeck(req.params.id, userId);
+		if (!deck) return res.status(404).json({ error: 'Not found or not authorized' });
+		return res.json({ cards: await saveGeneratedCards(req.params.id, req.body.cards, userId) });
+	} catch (error) {
+		next(error);
+	}
+});
+
 router.patch('/:id', isAuthenticated, async (req, res, next) => {
 	try {
 		const deck = await renameDeck(
@@ -126,6 +138,19 @@ router.patch('/:id/hidden-cards', isAuthenticated, async (req, res, next) => {
 	try {
 		const stats = await setUserDeckStats(req.params.id, (req.user as User)._id.toString(), {
 			hiddenCardIds: req.body.hiddenCardIds || [],
+		});
+		return res.json({ stats });
+	} catch (error) {
+		next(error);
+	}
+});
+
+router.patch('/:id/skipped-cards', isAuthenticated, async (req, res, next) => {
+	try {
+		const skippedCards = zSkippedCards.safeParse(req.body.skippedCards);
+		if (!skippedCards.success) throw new Err('Invalid skipped cards', 400);
+		const stats = await setUserDeckStats(req.params.id, (req.user as User)._id.toString(), {
+			skippedCards: skippedCards.data,
 		});
 		return res.json({ stats });
 	} catch (error) {

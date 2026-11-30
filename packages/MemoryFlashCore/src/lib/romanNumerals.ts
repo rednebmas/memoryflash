@@ -32,12 +32,20 @@ function chordTypeFromNumeral(major: boolean, chordType: string): string {
 	return `${major ? '' : 'm'}${chordType}`;
 }
 
-export function romanNumeralToChordName(key: string, numeral: string): string | null {
-	const rn = RomanNumeral.get(toAsciiAccidentals(numeral));
+function numeralToChordName(key: string, numeral: string): string | null {
+	const rn = RomanNumeral.get(numeral);
 	if (rn.empty) return null;
 	const root = Note.transpose(parseKey(key).tonic, rn.interval);
 	if (!root) return null;
 	return root + chordTypeFromNumeral(rn.major, rn.chordType);
+}
+
+export function romanNumeralToChordName(key: string, numeral: string): string | null {
+	const [chord, bass] = toAsciiAccidentals(numeral).split('/');
+	const name = numeralToChordName(key, chord);
+	if (!name || bass === undefined) return name;
+	const bassNote = /^[b#]*[IV]+$/.test(bass) && numeralToChordName(key, bass);
+	return bassNote ? `${name}/${bassNote}` : null;
 }
 
 export function chordNameToRomanNumeral(key: string, chordName: string): string | null {

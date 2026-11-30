@@ -9,7 +9,7 @@ import {
 	MidiActionKeys,
 } from '../../lib/midiActionKeys';
 
-export type ChordInputMode = 'piano' | 'names';
+export type ChordInputMode = 'piano' | 'names' | 'numerals';
 export type Instrument = 'piano' | 'sax' | 'names';
 
 export interface SettingsState {

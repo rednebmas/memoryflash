@@ -3,6 +3,8 @@ import {
 	CHORD_ROOTS,
 	EMPTY_PENDING,
 	applyPadKey,
+	isPendingRoot,
+	padRootLabel,
 	padRoots,
 	renderPending,
 	startsNewChord,
@@ -56,5 +58,46 @@ describe('chordPad', () => {
 		expect(renderPending(type(['ii°'], roots), 'romanNumerals')).to.equal('ii°');
 		expect(renderPending(type(['ii°', '7'], roots), 'romanNumerals')).to.equal('ii7');
 		expect(renderPending(type(['VI', '/', 'III'], roots), 'romanNumerals')).to.equal('VI/III');
+	});
+
+	it('flips the case of the next numeral when Aa is tapped first', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['Aa', 'IV'], roots), 'romanNumerals')).to.equal('iv');
+		expect(renderPending(type(['IV', 'Aa'], roots), 'romanNumerals')).to.equal('iv');
+		expect(renderPending(type(['IV'], roots), 'romanNumerals')).to.equal('IV');
+		expect(renderPending(type(['Aa', 'Aa', 'IV'], roots), 'romanNumerals')).to.equal('IV');
+		expect(renderPending(type(['Aa', 'IV', 'V'], roots), 'romanNumerals')).to.equal('V');
+		expect(roots.map((r) => padRootLabel(r, type(['Aa'], roots)))).to.deep.equal(
+			'i II III iv v VI VII'.split(' '),
+		);
+		expect(padRootLabel('IV', type(['Aa', 'IV'], roots))).to.equal('IV');
+		expect(isPendingRoot('IV', type(['Aa', 'IV'], roots))).to.equal(true);
+		expect(isPendingRoot('V', type(['Aa', 'IV'], roots))).to.equal(false);
+	});
+
+	it('enters a slash chord bass as a plain scale degree, whatever the key shows', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['V', '/', 'vii°'], roots), 'romanNumerals')).to.equal('V/VII');
+		expect(renderPending(type(['I', '/', 'iii'], roots), 'romanNumerals')).to.equal('I/III');
+		expect(renderPending(type(['IV', '/', 'vii°', '♭'], roots), 'romanNumerals')).to.equal(
+			'IV/bVII',
+		);
+		expect(roots.map((r) => padRootLabel(r, type(['V', '/'], roots)))).to.deep.equal(
+			'I II III IV V VI VII'.split(' '),
+		);
+		expect(roots.map((r) => padRootLabel(r, type(['V', '/', 'vii°'], roots)))).to.deep.equal(
+			roots,
+		);
+	});
+
+	it('keeps vii° diminished when it is the chord, not the bass', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['vii°'], roots), 'romanNumerals')).to.equal('vii°');
+	});
+
+	it('drops the diminished mark when a numeral is made major', () => {
+		const roots = padRoots('romanNumerals', 'G');
+		expect(renderPending(type(['vii°', '♭', 'Aa'], roots), 'romanNumerals')).to.equal('bVII');
+		expect(renderPending(type(['Aa', 'vii°', '♭'], roots), 'romanNumerals')).to.equal('bVII');
 	});
 });

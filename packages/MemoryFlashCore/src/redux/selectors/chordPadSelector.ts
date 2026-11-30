@@ -1,20 +1,11 @@
 import { createSelector } from '@reduxjs/toolkit';
 import { ReduxState } from '../store';
-import { AnswerType, ChordMemoryAnswer } from '../../types/Cards';
-import { sessionCardsSelector } from './scheduledCardsSelector';
+import { studiedChordMemoryAnswerSelector } from './chordInputModeSelector';
 import { displayChordSymbol } from '../../lib/romanNumerals';
 import { padRows } from '../../lib/chordPad';
 
-const currentChordMemoryAnswerSelector = createSelector(
-	[sessionCardsSelector],
-	({ cards, index }) => {
-		const answer = cards[index]?.answer;
-		return answer?.type === AnswerType.ChordMemory ? (answer as ChordMemoryAnswer) : null;
-	},
-);
-
 export const chordPadSelector = createSelector(
-	[currentChordMemoryAnswerSelector, (state: ReduxState) => state.scheduler.multiPartCardIndex],
+	[studiedChordMemoryAnswerSelector, (state: ReduxState) => state.scheduler.multiPartCardIndex],
 	(answer, index) => {
 		const notation = answer?.notation ?? 'chordNames';
 		const chords = answer?.chords ?? [];

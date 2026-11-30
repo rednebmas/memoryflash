@@ -99,6 +99,19 @@ test('Answer a Chord Memory card with the chord-name pad, then generate cards wi
 	]);
 	expect(attemptResp.ok()).toBeTruthy();
 
+	await clickButton('Roman numerals');
+	await clickButton('i');
+	await clickButton('✓');
+	await clickButton('III');
+	await clickButton('/');
+	await expect(output).toHaveScreenshot('roman-numerals-pad.png', screenshotOpts);
+	await clickButton('⌫');
+	await clickButton('⌫');
+	await clickButton('Aa');
+	await expect(output).toHaveScreenshot('roman-numerals-pad-case.png', screenshotOpts);
+	await clickButton('Aa');
+	await clickButton('Chord names');
+
 	await page.goto(`/study/${deckId}/notation`);
 	await page.locator('button:has-text("Sheet Music")').click();
 	await page.getByRole('menuitem', { name: 'Generate with AI' }).click();

@@ -3,11 +3,14 @@ import { useAppDispatch, useAppSelector } from 'MemoryFlashCore/src/redux/store'
 import { chordPadSelector } from 'MemoryFlashCore/src/redux/selectors/chordPadSelector';
 import { answerChordSymbol } from 'MemoryFlashCore/src/redux/actions/answer-chord-symbol-action';
 import {
+	CASE,
 	EMPTY_PENDING,
 	ENTER,
 	PendingChord,
 	SLASH,
 	applyPadKey,
+	isPendingRoot,
+	padRootLabel,
 	renderPending,
 	startsNewChord,
 } from 'MemoryFlashCore/src/lib/chordPad';
@@ -60,11 +63,11 @@ export const ChordNamePad: React.FC = () => {
 						<PadKey
 							key={label}
 							label={label}
+							lines={i === 0 ? [padRootLabel(label, pending)] : undefined}
 							active={
-								(i === 0 &&
-									!!pending.root &&
-									label.replace('°', '') === pending.root) ||
-								(label === SLASH && !!pending.bass)
+								(i === 0 && isPendingRoot(label, pending)) ||
+								(label === SLASH && !!pending.bass) ||
+								(label === CASE && !!pending.flipCase)
 							}
 							onPress={() => press(label)}
 						/>

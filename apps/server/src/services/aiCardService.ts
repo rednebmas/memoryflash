@@ -3,6 +3,7 @@ import { AnswerType, ChordMemoryAnswer } from 'MemoryFlashCore/src/types/Cards';
 import {
 	GENERATED_CARD_TYPES,
 	GenerateCardsInput,
+	GeneratedCard,
 	GeneratedCardType,
 	GeneratedChordCard,
 	GeneratedSheetCard,
@@ -13,6 +14,8 @@ import {
 import { presentationModeFor } from 'MemoryFlashCore/src/lib/presentationMode';
 import { segmentQuestion } from 'MemoryFlashCore/src/lib/recording/bars';
 import { invalidChordNames } from 'MemoryFlashCore/src/lib/chordTones';
+import { generatedCardsPayload } from 'MemoryFlashCore/src/lib/generatedCardsPayload';
+import { addCardsToDeck } from './deckService';
 import { Err } from '../middleware/errorHandler';
 import { JsonCompletion, openAiJsonCompletion } from './openaiClient';
 import {
@@ -150,4 +153,10 @@ export function finalizeSong(raw: AiSong, input: GenerateCardsInput): GeneratedS
 		patterns: ai.patterns,
 		cards: [...sheetCards(ai, input), ...chords],
 	};
+}
+
+export async function saveGeneratedCards(deckId: string, cards: GeneratedCard[], userId: string) {
+	if (!Array.isArray(cards) || !cards.length) throw new Err('Choose at least one card', 400);
+	const { questions, answers } = generatedCardsPayload(cards);
+	return addCardsToDeck(deckId, questions, userId, answers);
 }
