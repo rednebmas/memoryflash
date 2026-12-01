@@ -8,31 +8,62 @@ const at = (time: string) => new Date(`2026-11-30T${time}Z`);
 const NAMES = {
 	'2026-11-29': { title: 'Slip note on I, IV, V', targets: targetNames(lessonFiles()) },
 };
+const time = (id: string, targetId: string, seconds: number, targetKind: string) =>
+	passResult(id, { kind: 'time', targetId, body: JSON.stringify({ seconds, targetKind }) });
+const partial = (id: string, minute: string, pass: object, where: object) =>
+	passResult(id, {
+		at: at(`06:${minute}:00.000`),
+		body: JSON.stringify({ pass: { tempo: 70, clickOn: true, ...pass }, ...where }),
+	});
 
-const RESULTS = [
+const WHOLE = [
 	passResult('p-1', { at: at('06:05:00.000') }),
 	passResult('p-2', {
 		at: at('06:06:10.000'),
 		body: '{"tempo":60,"clickOn":true,"share":0.778,"clean":false,"offMs":31.4,"missedBars":[2,3],"covered":2}',
 	}),
-	passResult('t-1', {
-		kind: 'time',
-		at: at('06:04:00.000'),
-		body: '{"seconds":74,"targetKind":"section"}',
-	}),
+];
+const PARTIAL = [
+	partial(
+		'b-1',
+		'07',
+		{ tempo: 60, share: 0.944, clean: true, offMs: 31.2, leadMs: -12, missedBars: [] },
+		{ bars: { from: 1, to: 16 } },
+	),
+	partial(
+		'l-1',
+		'08',
+		{ share: 0.41, clean: false, offMs: 40, missedBars: [7, 8] },
+		{ bars: { from: 1, to: 16 }, leftAtBar: 9 },
+	),
+	partial(
+		'b-2',
+		'09',
+		{ share: 0.5, clean: false, offMs: null, missedBars: [5] },
+		{ bars: { from: 5, to: 5 } },
+	),
+	partial(
+		'l-2',
+		'10',
+		{ clickOn: false, share: 0.25, clean: false, offMs: null, missedBars: [] },
+		{ leftAtBar: 3 },
+	),
+];
+const OTHERS = [
 	passResult('p-3', {
 		targetId: 'step-2',
 		at: at('06:20:00.000'),
 		device: "Sam's iPhone",
 		body: '{"tempo":100,"clickOn":false,"share":1,"clean":true,"offMs":null,"covered":0}',
 	}),
-	passResult('t-2', {
-		kind: 'time',
-		targetId: 'free-play',
-		body: '{"seconds":612,"targetKind":"timer"}',
-	}),
+	time('t-2', 'free-play', 612, 'timer'),
+	time('t-4', 'lesson', 900, 'open'),
 	passResult('p-4', { lessonId: '2026-12-25', targetId: 'score-9', body: 'not json' }),
 ];
+const TIMES = [time('t-1', 'score-1', 74, 'section'), time('t-3', 'score-1', 40, 'played')];
+
+const report = (results = [...WHOLE, ...PARTIAL, ...TIMES, ...OTHERS]) =>
+	resultsReport({ email: 'sam@riker.tech', results, names: NAMES, timeZone: ZONE }).split('\n');
 
 describe('lesson results report', () => {
 	it('reads the names of a lesson’s sections and timers out of its bundle', () => {
@@ -45,31 +76,66 @@ describe('lesson results report', () => {
 		expect(targetNames([])).to.deep.equal({});
 	});
 
-	it('lists every pass and the time spent, lesson by lesson and section by section', () => {
-		const report = resultsReport({
-			email: 'sam@riker.tech',
-			results: RESULTS,
-			names: NAMES,
-			timeZone: ZONE,
-		});
-		expect(report.split('\n')).to.deep.equal([
-			'Lesson results for sam@riker.tech: 4 passes, 2 clean, 0:11:26 spent',
+	it('lists every time through and the time kept, lesson by lesson and section by section', () => {
+		expect(report()).to.deep.equal([
+			'Lesson results for sam@riker.tech: 4 passes, 2 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:00:40 at the keys, 0:11:26 running, 0:15:00 open',
 			'2026-11-29  Slip note on I, IV, V',
-			'   score-1  Key of C  2 passes, 1 clean  0:01:14 spent',
-			"     Sun, 29 Nov 2026, 22:05  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad",
-			"     Sun, 29 Nov 2026, 22:06  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
-			'   step-2  Improvise  1 pass, 1 clean  0:00:00 spent',
-			"     Sun, 29 Nov 2026, 22:20  ♩100  click off  0 beats covered  100%  clean  Sam's iPhone",
-			'   free-play  Free play  0:10:12 spent',
+			'   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:00:40 at the keys, 0:01:14 running',
+			"     Sun, 29 Nov 2026, 22:05  whole section  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:07  bars 1–16  ♩60  click on  94%  clean  31 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:08  bars 1–16  ♩70  click on  41%  left at bar 9  40 ms from the click  missed bars 7, 8  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:09  bar 5  ♩70  click on  50%  not clean  missed bars 5  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:10  whole section  ♩70  click off  25%  left at bar 3  Sam's iPad",
+			'   step-2  Improvise  1 pass, 1 clean',
+			"     Sun, 29 Nov 2026, 22:20  whole section  ♩100  click off  0 beats covered  100%  clean  Sam's iPhone",
+			'   free-play  Free play  0:10:12 running',
+			'   lesson  0:15:00 open',
 			'2026-12-25',
-			'   score-9  1 pass, 0 clean  0:00:00 spent',
-			"     Sun, 29 Nov 2026, 22:05  ♩?  click ?  ?%  not clean  Sam's iPad",
+			'   score-9  1 pass, 0 clean',
+			"     Sun, 29 Nov 2026, 22:05  whole section  ♩?  click ?  ?%  not clean  Sam's iPad",
 		]);
+	});
+
+	it('never calls bars on repeat or a run he left a pass through the section', () => {
+		const [title, , section] = report([...PARTIAL, ...TIMES]);
+		expect(title).to.match(
+			/: 0 passes, 0 clean {2}· {2}on bars: 2 passes, 1 clean {2}· {2}2 left/,
+		);
+		expect(section).to.match(
+			/Key of C {2}0 passes, 0 clean {2}· {2}on bars: 2 passes, 1 clean/,
+		);
+	});
+
+	it('names time at the keys, time running and time open, and never adds one to another', () => {
+		const [title, , section] = report(TIMES);
+		expect(title).to.equal(
+			'Lesson results for sam@riker.tech: 0 passes, 0 clean  ·  0:00:40 at the keys, 0:01:14 running',
+		);
+		expect(section).to.equal('   score-1  Key of C  0:00:40 at the keys, 0:01:14 running');
+		const open = report([time('t-4', 'lesson', 900, 'open'), ...TIMES]);
+		expect(open[0]).to.match(/· {2}0:00:40 at the keys, 0:01:14 running, 0:15:00 open$/);
+		expect(open[2]).to.equal('   lesson  0:15:00 open');
+	});
+
+	it('counts a section playing and a timer running as one kind, with time that names no kind', () => {
+		const older = passResult('t-8', { kind: 'time', body: '{"seconds":5}' });
+		const timer = time('t-2', 'score-1', 60, 'timer');
+		const [title, , section] = report([...TIMES, older, timer]);
+		expect(section).to.equal('   score-1  Key of C  0:00:40 at the keys, 0:02:19 running');
+		expect(title).to.match(/· {2}0:00:40 at the keys, 0:02:19 running$/);
+	});
+
+	it('lists a kind of time it does not know under its own name', () => {
+		const [, , section] = report([time('t-7', 'score-1', 5, 'paused'), ...TIMES]);
+		expect(section).to.equal(
+			'   score-1  Key of C  0:00:40 at the keys, 0:01:14 running, 0:00:05 paused',
+		);
 	});
 
 	it('says so when there is nothing yet', () => {
 		expect(resultsReport({ email: 'sam@riker.tech', results: [], names: {} })).to.equal(
-			'Lesson results for sam@riker.tech: 0 passes, 0 clean, 0:00:00 spent',
+			'Lesson results for sam@riker.tech: 0 passes, 0 clean',
 		);
 	});
 });
