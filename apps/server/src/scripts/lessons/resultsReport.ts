@@ -1,8 +1,8 @@
-import { z } from 'zod';
 import { LessonResultFields } from '../../models/LessonResult';
 import { durationText, startText } from '../midiRecordings/sessionLines';
 import { groupBy } from '../practiceStats/practiceDays';
 import { counted } from './bundleLines';
+import { Played, playedOf, timeOf } from './resultBodies';
 
 export type LessonNames = { title: string; targets: Record<string, string> };
 export type ResultsData = {
@@ -12,74 +12,81 @@ export type ResultsData = {
 	timeZone?: string;
 };
 
-const zPass = z
-	.object({
-		tempo: z.number(),
-		clickOn: z.boolean(),
-		share: z.number(),
-		clean: z.boolean(),
-		offMs: z.number().nullable(),
-		missedBars: z.array(z.number()),
-		covered: z.number(),
-	})
-	.partial();
-const zTime = z.object({ seconds: z.number() }).partial();
-
-const json = (body: string): object => {
-	try {
-		return Object(JSON.parse(body));
-	} catch {
-		return {};
-	}
-};
-
-const passOf = ({ body }: LessonResultFields) => {
-	const pass = zPass.safeParse(json(body));
-	return pass.success ? pass.data : {};
-};
-
-const secondsOf = ({ body }: LessonResultFields) => {
-	const time = zTime.safeParse(json(body));
-	return (time.success && time.data.seconds) || 0;
+const TIME_LABELS: Record<string, string> = {
+	open: 'open',
+	section: 'running',
+	timer: 'on a timer',
+	played: 'at the keys',
 };
 
 const isPass = ({ kind }: LessonResultFields) => kind === 'pass';
-const cleanCount = (passes: LessonResultFields[]) => passes.filter((p) => passOf(p).clean).length;
-const spent = (results: LessonResultFields[]) =>
-	durationText(results.filter((r) => !isPass(r)).reduce((sum, r) => sum + secondsOf(r), 0));
+const wasLeft = ({ leftAtBar }: Played) => leftAtBar !== undefined;
 
-const passesText = (results: LessonResultFields[]) => {
-	const passes = results.filter(isPass);
-	return `${counted(passes.length, 'pass', 'passes')}, ${cleanCount(passes)} clean`;
+const tally = (passes: Played[]) =>
+	`${counted(passes.length, 'pass', 'passes')}, ${passes.filter((p) => p.pass.clean).length} clean`;
+
+/** Passes through the section, then what never counts toward it: bars on repeat, and runs he left. */
+const tallyText = (results: LessonResultFields[]) => {
+	const played = results.filter(isPass).map(playedOf);
+	const ended = played.filter((p) => !wasLeft(p));
+	const onBars = ended.filter((p) => p.bars);
+	const left = played.length - ended.length;
+	return [
+		tally(ended.filter((p) => !p.bars)),
+		...(onBars.length ? [`on bars: ${tally(onBars)}`] : []),
+		...(left ? [`${left} left unfinished`] : []),
+	].join('  ·  ');
+};
+
+/** Each kind of time by itself. They overlap (the lesson is open while a section runs), so no sum. */
+const timeText = (results: LessonResultFields[]) => {
+	const totals = new Map(Object.keys(TIME_LABELS).map((kind): [string, number] => [kind, 0]));
+	const times = results.filter((result) => !isPass(result)).map(timeOf);
+	times.forEach(({ seconds, targetKind }) =>
+		totals.set(targetKind, (totals.get(targetKind) ?? 0) + seconds),
+	);
+	return [...totals]
+		.filter(([, seconds]) => seconds > 0)
+		.map(([kind, seconds]) => `${durationText(seconds)} ${TIME_LABELS[kind] ?? kind}`)
+		.join(', ');
+};
+
+const barsText = ({ bars }: Played) => {
+	if (!bars) return 'whole section';
+	return bars.from === bars.to ? `bar ${bars.from}` : `bars ${bars.from}–${bars.to}`;
+};
+
+const endText = (played: Played) => {
+	if (wasLeft(played)) return `left at bar ${played.leftAtBar}`;
+	return played.pass.clean ? 'clean' : 'not clean';
 };
 
 const passLine = (result: LessonResultFields, timeZone?: string) => {
-	const { tempo, clickOn, share, clean, offMs, missedBars, covered } = passOf(result);
+	const played = playedOf(result);
+	const { tempo, clickOn, share, offMs, missedBars, covered } = played.pass;
 	return [
 		'   ',
 		startText(result.at, timeZone),
+		barsText(played),
 		`♩${tempo ?? '?'}`,
 		clickOn === undefined ? 'click ?' : `click ${clickOn ? 'on' : 'off'}`,
 		...(covered === undefined ? [] : [counted(covered, 'beat covered', 'beats covered')]),
 		share === undefined ? '?%' : `${Math.round(share * 100)}%`,
-		clean ? 'clean' : 'not clean',
+		endText(played),
 		...(offMs == null ? [] : [`${Math.round(offMs)} ms from the click`]),
 		...(missedBars?.length ? [`missed bars ${missedBars.join(', ')}`] : []),
 		result.device,
 	].join('  ');
 };
 
+const present = (...texts: string[]) => texts.filter(Boolean);
+
 const targetLines = (targetId: string, results: LessonResultFields[], data: ResultsData) => {
 	const name = data.names[results[0].lessonId]?.targets[targetId];
 	const passes = results.filter(isPass);
-	const head = [
-		' ',
-		targetId,
-		...(name ? [name] : []),
-		...(passes.length ? [passesText(results)] : []),
-	];
+	const tallied = passes.length ? tallyText(results) : '';
 	return [
-		[...head, `${spent(results)} spent`].join('  '),
+		[' ', targetId, ...present(name ?? '', tallied, timeText(results))].join('  '),
 		...passes.map((pass) => passLine(pass, data.timeZone)),
 	];
 };
@@ -93,10 +100,13 @@ const lessonLines = (lessonId: string, results: LessonResultFields[], data: Resu
 	];
 };
 
-/** Every pass and the time spent, lesson by lesson and section by section, oldest first. */
+/** Every time through and the time kept, lesson by lesson and section by section, oldest first. */
 export const resultsReport = (data: ResultsData) => {
 	const { email, results } = data;
-	const title = `Lesson results for ${email}: ${passesText(results)}, ${spent(results)} spent`;
+	const totals = present(tallyText(results), timeText(results)).join('  ·  ');
 	const lessons = [...groupBy(results, (result) => result.lessonId)];
-	return [title, ...lessons.flatMap(([id, its]) => lessonLines(id, its, data))].join('\n');
+	return [
+		`Lesson results for ${email}: ${totals}`,
+		...lessons.flatMap(([id, its]) => lessonLines(id, its, data)),
+	].join('\n');
 };

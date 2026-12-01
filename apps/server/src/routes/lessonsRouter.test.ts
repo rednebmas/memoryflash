@@ -81,6 +81,15 @@ describe('lessonsRouter', () => {
 		});
 	});
 
+	it('stores a partial pass as it stores any pass, with its body untouched', async () => {
+		const pass = { tempo: 70, clickOn: true, share: 0.41, clean: false, missedBars: [7, 8] };
+		const body = JSON.stringify({ pass, bars: { from: 1, to: 16 }, leftAtBar: 9 });
+		const upload = { results: [{ ...sent('l-1'), body }] };
+		expect((await call(SAM, 'POST', '/results', upload)).status).to.equal(200);
+		const stored = (await call(SAM, 'GET', '/results')).body.results;
+		expect(stored?.map((result) => result.body)).to.deep.equal([body]);
+	});
+
 	it('refuses results it cannot file', async () => {
 		const refused = async (results: object[]) =>
 			(await call(SAM, 'POST', '/results', { results })).status;

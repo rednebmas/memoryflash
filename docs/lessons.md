@@ -53,7 +53,10 @@ The same fields plus `files: [{ "path": "lesson.json", "data": "<base64>" }, …
 ```
 
 - 1 to 500 results. `id` is made up by the app (letters, digits and hyphens, at most 100). `kind` is `pass` or `time`. `targetId` is the section or timer. `at` is an ISO-8601 instant with an offset: for a pass, when it ended; for time, when the stretch began. `device` is at most 200 characters.
-- `body` is a string of at most 4000 characters holding JSON that the server stores untouched and never reads. The app sends, for a pass, `{tempo, clickOn, share, clean, offMs, leadMs, missedBars, metronome: {sound, mutedBeats, clicksPerBeat, test}, covered}` (`covered` only for a section that has him read ahead: how many beats were covered while he played, 0 when he had it set to none), and for time, `{seconds, targetKind}` with `targetKind` `section` or `timer`.
+- `body` is a string of at most 4000 characters holding JSON that the server stores untouched and never reads. What the app sends:
+    - For a pass through the whole section, `{tempo, clickOn, share, clean, offMs, leadMs, missedBars, metronome: {sound, mutedBeats, clicksPerBeat, test}, covered}` (`covered` only for a section that has him read ahead: how many beats were covered while he played, 0 when he had it set to none).
+    - For a pass on bars on repeat, and for a time through he left before its end, a `pass` result too, with those fields one level down: `{pass: {…}, bars: {from, to}, leftAtBar}`. `bars` is the first and last bar on repeat as numbered on the page, left out for the whole section. `leftAtBar` is the bar the music was on when he left it, left out when he played to the end; such a run is never `clean`, its `share` is out of all the notes of the section or the bars, and its `missedBars` are only the bars the music had passed. These never count toward a section in the app. The nesting is what keeps an older build of the app, which reads the body as a pass, from counting one.
+    - For time, `{seconds, targetKind}`: `section` is a section running, from play to stop, `timer` a step's timer, `played` a run of his keys with the lesson open (a rest of 4 s or more ends a run; `targetId` is the section that was running, or `free-play`), and `open` the lesson on the screen (`targetId` `lesson`).
 - Answers `200 { "ids": [...] }` naming every id in the request, all of which are now stored. An id the user already has is left exactly as it was first uploaded, so a retry is safe.
 - `400` if anything in the request is malformed; nothing is stored then.
 
@@ -111,19 +114,26 @@ Lessons for sam@riker.tech: 3 bundles, 1 uploaded, 1 unchanged, 1 refused
 scripts/lesson-results.sh sam@riker.tech [--since YYYY-MM-DD]
 ```
 
-Read-only. It prints every pass and the time spent, lesson by lesson and section by section, oldest first. `--since` is a local date and goes by each result's `at`.
+Read-only. It prints every time through and the time kept, lesson by lesson and section by section, oldest first. `--since` is a local date and goes by each result's `at`.
 
 ```
-Lesson results for sam@riker.tech: 2 passes, 1 clean, 0:11:26 spent
+Lesson results for sam@riker.tech: 2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:15:00 open, 0:01:14 running, 0:10:12 on a timer, 0:00:40 at the keys
 2026-11-29  Slip note on I, IV, V
-   score-1  Key of C  2 passes, 1 clean  0:01:14 spent
-     Sun, 29 Nov 2026, 22:05  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad
-     Sun, 29 Nov 2026, 22:06  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad
-   free-play  Free play  0:10:12 spent
+   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:01:14 running, 0:00:40 at the keys
+     Sun, 29 Nov 2026, 22:05  whole section  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad
+     Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad
+     Sun, 29 Nov 2026, 22:07  bars 1–16  ♩60  click on  94%  clean  31 ms from the click  Sam's iPad
+     Sun, 29 Nov 2026, 22:08  bars 1–16  ♩70  click on  41%  left at bar 9  40 ms from the click  missed bars 7, 8  Sam's iPad
+     Sun, 29 Nov 2026, 22:09  bar 5  ♩70  click on  50%  not clean  missed bars 5  Sam's iPad
+     Sun, 29 Nov 2026, 22:10  whole section  ♩70  click off  25%  left at bar 3  Sam's iPad
+   free-play  Free play  0:10:12 on a timer
+   lesson  0:15:00 open
 ```
 
-- A pass line is its local time, tempo, whether the click was on, how many beats were covered (only for a section that has him read ahead), the share of notes that counted, clean or not, the typical distance from the click (left out when the app sent none), the bars missed, and the device.
-- Time spent adds up the `time` results. A timer left running while a section plays is counted in both, so the total at the top can be more than the time at the piano.
+- The counts keep three things apart, on the top line and on each section's: passes through the whole section (the only ones that count toward it in the app), then `on bars:` passes on bars on repeat, then runs `left unfinished`, on bars or not. The last two appear only when there are any.
+- A line is one time through: its local time, `whole section` or the bars on repeat, tempo, whether the click was on, how many beats were covered (only for a section that has him read ahead), the share of notes that counted, how it ended (`clean`, `not clean`, or `left at bar N` for one he left), the typical distance from the click (left out when the app sent none), the bars missed, and the device.
+- A run he left was judged on what he had played: its share is out of all the notes of the section or the bars, and its missed bars are only those the music had passed.
+- Time is given by kind and never added up, because the kinds overlap: `open` is the lesson on the screen, `running` a section from play to stop, `on a timer` a step's timer, and `at the keys` his keys with the lesson open, in runs that a rest of 4 s or more ends. A kind this script does not know is listed under its own name.
 - Section and timer names come from the stored bundle's `lesson.json`; a result whose lesson is no longer stored is listed by id alone.
 
 ## Trying it against a local server
