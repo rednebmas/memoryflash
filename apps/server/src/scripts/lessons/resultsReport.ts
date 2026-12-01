@@ -12,11 +12,12 @@ export type ResultsData = {
 	timeZone?: string;
 };
 
+/** What each kind of time is called. A section playing and a timer running are one kind. */
 const TIME_LABELS: Record<string, string> = {
-	open: 'open',
-	section: 'running',
-	timer: 'on a timer',
 	played: 'at the keys',
+	section: 'running',
+	timer: 'running',
+	open: 'open',
 };
 
 const isPass = ({ kind }: LessonResultFields) => kind === 'pass';
@@ -40,14 +41,15 @@ const tallyText = (results: LessonResultFields[]) => {
 
 /** Each kind of time by itself. They overlap (the lesson is open while a section runs), so no sum. */
 const timeText = (results: LessonResultFields[]) => {
-	const totals = new Map(Object.keys(TIME_LABELS).map((kind): [string, number] => [kind, 0]));
+	const totals = new Map(Object.values(TIME_LABELS).map((label): [string, number] => [label, 0]));
 	const times = results.filter((result) => !isPass(result)).map(timeOf);
-	times.forEach(({ seconds, targetKind }) =>
-		totals.set(targetKind, (totals.get(targetKind) ?? 0) + seconds),
-	);
+	times.forEach(({ seconds, targetKind }) => {
+		const label = TIME_LABELS[targetKind] ?? targetKind;
+		totals.set(label, (totals.get(label) ?? 0) + seconds);
+	});
 	return [...totals]
 		.filter(([, seconds]) => seconds > 0)
-		.map(([kind, seconds]) => `${durationText(seconds)} ${TIME_LABELS[kind] ?? kind}`)
+		.map(([label, seconds]) => `${durationText(seconds)} ${label}`)
 		.join(', ');
 };
 

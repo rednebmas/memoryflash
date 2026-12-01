@@ -17,9 +17,10 @@ const zPartial = z.object({
 	bars: z.object({ from: z.number(), to: z.number() }).optional(),
 	leftAtBar: z.number().optional(),
 });
+/** Time that names no kind is from a build that kept only a section playing and a timer running. */
 const zTime = z.object({
 	seconds: z.number().default(0),
-	targetKind: z.string().default('spent'),
+	targetKind: z.string().default('section'),
 });
 
 export type Played = z.infer<typeof zPartial>;

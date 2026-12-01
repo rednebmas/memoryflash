@@ -117,23 +117,23 @@ scripts/lesson-results.sh sam@riker.tech [--since YYYY-MM-DD]
 Read-only. It prints every time through and the time kept, lesson by lesson and section by section, oldest first. `--since` is a local date and goes by each result's `at`.
 
 ```
-Lesson results for sam@riker.tech: 2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:15:00 open, 0:01:14 running, 0:10:12 on a timer, 0:00:40 at the keys
+Lesson results for sam@riker.tech: 2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:00:40 at the keys, 0:11:26 running, 0:15:00 open
 2026-11-29  Slip note on I, IV, V
-   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:01:14 running, 0:00:40 at the keys
+   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:00:40 at the keys, 0:01:14 running
      Sun, 29 Nov 2026, 22:05  whole section  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad
      Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad
      Sun, 29 Nov 2026, 22:07  bars 1–16  ♩60  click on  94%  clean  31 ms from the click  Sam's iPad
      Sun, 29 Nov 2026, 22:08  bars 1–16  ♩70  click on  41%  left at bar 9  40 ms from the click  missed bars 7, 8  Sam's iPad
      Sun, 29 Nov 2026, 22:09  bar 5  ♩70  click on  50%  not clean  missed bars 5  Sam's iPad
      Sun, 29 Nov 2026, 22:10  whole section  ♩70  click off  25%  left at bar 3  Sam's iPad
-   free-play  Free play  0:10:12 on a timer
+   free-play  Free play  0:10:12 running
    lesson  0:15:00 open
 ```
 
 - The counts keep three things apart, on the top line and on each section's: passes through the whole section (the only ones that count toward it in the app), then `on bars:` passes on bars on repeat, then runs `left unfinished`, on bars or not. The last two appear only when there are any.
 - A line is one time through: its local time, `whole section` or the bars on repeat, tempo, whether the click was on, how many beats were covered (only for a section that has him read ahead), the share of notes that counted, how it ended (`clean`, `not clean`, or `left at bar N` for one he left), the typical distance from the click (left out when the app sent none), the bars missed, and the device.
 - A run he left was judged on what he had played: its share is out of all the notes of the section or the bars, and its missed bars are only those the music had passed.
-- Time is given by kind and never added up, because the kinds overlap: `open` is the lesson on the screen, `running` a section from play to stop, `on a timer` a step's timer, and `at the keys` his keys with the lesson open, in runs that a rest of 4 s or more ends. A kind this script does not know is listed under its own name.
+- Time is given in three kinds, on the top line and on each target's, and one kind is never added to another, because they overlap: `at the keys` is his keys with the lesson open, in runs that a rest of 4 s or more ends (`played`); `running` is a section playing, from play to stop, or a step's timer running (`section` and `timer`, and a `time` result that names no `targetKind`, which is from a build that kept nothing else); `open` is the lesson on the screen. On the top line `running` adds every section and timer, so a timer left running while a section plays is in it twice. A kind this script does not know is listed under its own name.
 - Section and timer names come from the stored bundle's `lesson.json`; a result whose lesson is no longer stored is listed by id alone.
 
 ## Trying it against a local server

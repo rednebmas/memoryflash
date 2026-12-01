@@ -78,9 +78,9 @@ describe('lesson results report', () => {
 
 	it('lists every time through and the time kept, lesson by lesson and section by section', () => {
 		expect(report()).to.deep.equal([
-			'Lesson results for sam@riker.tech: 4 passes, 2 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:15:00 open, 0:01:14 running, 0:10:12 on a timer, 0:00:40 at the keys',
+			'Lesson results for sam@riker.tech: 4 passes, 2 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  ·  0:00:40 at the keys, 0:11:26 running, 0:15:00 open',
 			'2026-11-29  Slip note on I, IV, V',
-			'   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:01:14 running, 0:00:40 at the keys',
+			'   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:00:40 at the keys, 0:01:14 running',
 			"     Sun, 29 Nov 2026, 22:05  whole section  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad",
 			"     Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
 			"     Sun, 29 Nov 2026, 22:07  bars 1–16  ♩60  click on  94%  clean  31 ms from the click  Sam's iPad",
@@ -89,7 +89,7 @@ describe('lesson results report', () => {
 			"     Sun, 29 Nov 2026, 22:10  whole section  ♩70  click off  25%  left at bar 3  Sam's iPad",
 			'   step-2  Improvise  1 pass, 1 clean',
 			"     Sun, 29 Nov 2026, 22:20  whole section  ♩100  click off  0 beats covered  100%  clean  Sam's iPhone",
-			'   free-play  Free play  0:10:12 on a timer',
+			'   free-play  Free play  0:10:12 running',
 			'   lesson  0:15:00 open',
 			'2026-12-25',
 			'   score-9  1 pass, 0 clean',
@@ -107,14 +107,30 @@ describe('lesson results report', () => {
 		);
 	});
 
-	it('keeps the kinds of time apart, since they overlap', () => {
+	it('names time at the keys, time running and time open, and never adds one to another', () => {
 		const [title, , section] = report(TIMES);
 		expect(title).to.equal(
-			'Lesson results for sam@riker.tech: 0 passes, 0 clean  ·  0:01:14 running, 0:00:40 at the keys',
+			'Lesson results for sam@riker.tech: 0 passes, 0 clean  ·  0:00:40 at the keys, 0:01:14 running',
 		);
-		expect(section).to.equal('   score-1  Key of C  0:01:14 running, 0:00:40 at the keys');
-		const unnamed = passResult('t-9', { kind: 'time', body: '{"seconds":5}' });
-		expect(report([unnamed])[2]).to.equal('   score-1  Key of C  0:00:05 spent');
+		expect(section).to.equal('   score-1  Key of C  0:00:40 at the keys, 0:01:14 running');
+		const open = report([time('t-4', 'lesson', 900, 'open'), ...TIMES]);
+		expect(open[0]).to.match(/· {2}0:00:40 at the keys, 0:01:14 running, 0:15:00 open$/);
+		expect(open[2]).to.equal('   lesson  0:15:00 open');
+	});
+
+	it('counts a section playing and a timer running as one kind, with time that names no kind', () => {
+		const older = passResult('t-8', { kind: 'time', body: '{"seconds":5}' });
+		const timer = time('t-2', 'score-1', 60, 'timer');
+		const [title, , section] = report([...TIMES, older, timer]);
+		expect(section).to.equal('   score-1  Key of C  0:00:40 at the keys, 0:02:19 running');
+		expect(title).to.match(/· {2}0:00:40 at the keys, 0:02:19 running$/);
+	});
+
+	it('lists a kind of time it does not know under its own name', () => {
+		const [, , section] = report([time('t-7', 'score-1', 5, 'paused'), ...TIMES]);
+		expect(section).to.equal(
+			'   score-1  Key of C  0:00:40 at the keys, 0:01:14 running, 0:00:05 paused',
+		);
 	});
 
 	it('says so when there is nothing yet', () => {
