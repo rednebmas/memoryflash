@@ -53,3 +53,7 @@ Sam's piano lessons reach MIDI Trainer through `/lessons`: the app downloads the
 Users file reports from the floating bug button. `/bug-watch` (`.claude/skills/bug-watch/`) watches prod Mongo and dispatches an agent per admin report that fixes it in its own worktree and ships it via `finish-task.sh`.
 
 Follow these guidelines to keep the codebase clean and maintainable.
+
+## Checking your own work
+
+**Fix what your own checks show.** When a screenshot, recording or other check of your change shows something Sam would likely call wrong (clipping, overlap, misalignment, a broken dark or light look, cut-off text, or anything that contradicts what he asked for), it is a bug in the change: fix it and check again before reporting. Never hand it back as an optional follow-up. Before choosing a layout rule, try it on the real data and the hard cases, not only the easiest screen.
