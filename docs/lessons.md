@@ -52,8 +52,8 @@ The same fields plus `files: [{ "path": "lesson.json", "data": "<base64>" }, …
 }
 ```
 
-- 1 to 500 results. `id` is made up by the app (letters, digits and hyphens, at most 100). `kind` is `pass` or `time`. `targetId` is the section or timer. `at` is an ISO-8601 instant with an offset: for a pass, when it ended; for time, when the stretch began. `device` is at most 200 characters.
-- `body` is a string of at most 4000 characters holding JSON that the server stores untouched and never reads. The app sends, for a pass, `{tempo, clickOn, share, clean, offMs, leadMs, missedBars, metronome: {sound, mutedBeats, clicksPerBeat, test}, covered}` (`covered` only for a section that has him read ahead: how many beats were covered while he played, 0 when he had it set to none), and for time, `{seconds, targetKind}` with `targetKind` `section` or `timer`.
+- 1 to 500 results. `id` is made up by the app (letters, digits and hyphens, at most 100). `kind` is `pass` or `time`. `targetId` is the section or timer, `free-play` for playing while no section plays, or `lesson` for the lesson being open. `at` is an ISO-8601 instant with an offset: for a pass, when it ended; for time, when the stretch began. `device` is at most 200 characters.
+- `body` is a string of at most 4000 characters holding JSON that the server stores untouched and never reads. The app sends, for a pass, `{tempo, clickOn, share, clean, offMs, leadMs, missedBars, metronome: {sound, mutedBeats, clicksPerBeat, test}, covered}` (`covered` only for a section that has him read ahead: how many beats were covered while he played, 0 when he had it set to none), and for time, `{seconds, targetKind}` with `targetKind` `section` or `timer` (time with it playing or running), `played` (a run of keys with the lesson open) or `open` (the lesson on the screen).
 - Answers `200 { "ids": [...] }` naming every id in the request, all of which are now stored. An id the user already has is left exactly as it was first uploaded, so a retry is safe.
 - `400` if anything in the request is malformed; nothing is stored then.
 
@@ -123,7 +123,8 @@ Lesson results for sam@riker.tech: 2 passes, 1 clean, 0:11:26 spent
 ```
 
 - A pass line is its local time, tempo, whether the click was on, how many beats were covered (only for a section that has him read ahead), the share of notes that counted, clean or not, the typical distance from the click (left out when the app sent none), the bars missed, and the device.
-- Time spent adds up the `time` results. A timer left running while a section plays is counted in both, so the total at the top can be more than the time at the piano.
+- Time spent adds up the `time` results of sections and timers. A timer left running while a section plays is counted in both, so the total at the top can be more than the time at the piano.
+- Time played adds up the runs of playing (`targetKind` `played`): time at the keys, with rests of 4 s or more left out. Its target is the section that was playing, or `free-play` when none was. Time open (`targetKind` `open`, target `lesson`) is the lesson on the screen, and shows on the lesson's line only. A lesson with neither prints neither.
 - Section and timer names come from the stored bundle's `lesson.json`; a result whose lesson is no longer stored is listed by id alone.
 
 ## Trying it against a local server

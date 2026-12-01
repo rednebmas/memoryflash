@@ -67,6 +67,27 @@ describe('lesson results report', () => {
 		]);
 	});
 
+	it('keeps time played and time open apart from the time spent on each step', () => {
+		const time = (id: string, targetId: string, body: string) =>
+			passResult(id, { kind: 'time', targetId, at: at('06:04:00.000'), body });
+		const report = resultsReport({
+			email: 'sam@riker.tech',
+			results: [
+				time('t-1', 'score-1', '{"seconds":74,"targetKind":"section"}'),
+				time('r-1', 'score-1', '{"seconds":50,"targetKind":"played"}'),
+				time('r-2', 'free-play', '{"seconds":20,"targetKind":"played"}'),
+				time('o-1', 'lesson', '{"seconds":600,"targetKind":"open"}'),
+			],
+			names: NAMES,
+		});
+		expect(report.split('\n')).to.deep.equal([
+			'Lesson results for sam@riker.tech: 0 passes, 0 clean, 0:01:14 spent, 0:01:10 played',
+			'2026-11-29  Slip note on I, IV, V  0:01:10 played  0:10:00 open',
+			'   score-1  Key of C  0:01:14 spent  0:00:50 played',
+			'   free-play  Free play  0:00:00 spent  0:00:20 played',
+		]);
+	});
+
 	it('says so when there is nothing yet', () => {
 		expect(resultsReport({ email: 'sam@riker.tech', results: [], names: {} })).to.equal(
 			'Lesson results for sam@riker.tech: 0 passes, 0 clean, 0:00:00 spent',

@@ -23,7 +23,7 @@ const zPass = z
 		covered: z.number(),
 	})
 	.partial();
-const zTime = z.object({ seconds: z.number() }).partial();
+const zTime = z.object({ seconds: z.number(), targetKind: z.string() }).partial();
 
 const json = (body: string): object => {
 	try {
@@ -38,15 +38,29 @@ const passOf = ({ body }: LessonResultFields) => {
 	return pass.success ? pass.data : {};
 };
 
-const secondsOf = ({ body }: LessonResultFields) => {
+const timeOf = ({ body }: LessonResultFields) => {
 	const time = zTime.safeParse(json(body));
-	return (time.success && time.data.seconds) || 0;
+	return time.success ? time.data : {};
 };
 
 const isPass = ({ kind }: LessonResultFields) => kind === 'pass';
+const AT_KEYS = ['played', 'open'];
+const isStep = (r: LessonResultFields) =>
+	!isPass(r) && !AT_KEYS.includes(timeOf(r).targetKind ?? '');
+const isOfKind = (kind: string) => (r: LessonResultFields) =>
+	!isPass(r) && timeOf(r).targetKind === kind;
+const isOpen = isOfKind('open');
 const cleanCount = (passes: LessonResultFields[]) => passes.filter((p) => passOf(p).clean).length;
-const spent = (results: LessonResultFields[]) =>
-	durationText(results.filter((r) => !isPass(r)).reduce((sum, r) => sum + secondsOf(r), 0));
+const seconds = (results: LessonResultFields[]) =>
+	results.reduce((sum, r) => sum + (timeOf(r).seconds || 0), 0);
+const spent = (results: LessonResultFields[]) => durationText(seconds(results.filter(isStep)));
+
+/** Time at the keys (`played`) or with the lesson on screen (`open`), left out when there is none. */
+const atKeysText = (results: LessonResultFields[], kinds: string[]) =>
+	kinds.flatMap((kind) => {
+		const its = results.filter(isOfKind(kind));
+		return its.length ? [`${durationText(seconds(its))} ${kind}`] : [];
+	});
 
 const passesText = (results: LessonResultFields[]) => {
 	const passes = results.filter(isPass);
@@ -79,16 +93,21 @@ const targetLines = (targetId: string, results: LessonResultFields[], data: Resu
 		...(passes.length ? [passesText(results)] : []),
 	];
 	return [
-		[...head, `${spent(results)} spent`].join('  '),
+		[...head, `${spent(results)} spent`, ...atKeysText(results, ['played'])].join('  '),
 		...passes.map((pass) => passLine(pass, data.timeZone)),
 	];
 };
 
 const lessonLines = (lessonId: string, results: LessonResultFields[], data: ResultsData) => {
 	const title = data.names[lessonId]?.title;
-	const targets = [...groupBy(results, (result) => result.targetId)];
+	const targets = [
+		...groupBy(
+			results.filter((r) => !isOpen(r)),
+			(result) => result.targetId,
+		),
+	];
 	return [
-		[lessonId, ...(title ? [title] : [])].join('  '),
+		[lessonId, ...(title ? [title] : []), ...atKeysText(results, AT_KEYS)].join('  '),
 		...targets.flatMap(([targetId, its]) => targetLines(targetId, its, data)),
 	];
 };
@@ -96,7 +115,10 @@ const lessonLines = (lessonId: string, results: LessonResultFields[], data: Resu
 /** Every pass and the time spent, lesson by lesson and section by section, oldest first. */
 export const resultsReport = (data: ResultsData) => {
 	const { email, results } = data;
-	const title = `Lesson results for ${email}: ${passesText(results)}, ${spent(results)} spent`;
+	const title = [
+		`Lesson results for ${email}: ${passesText(results)}, ${spent(results)} spent`,
+		...atKeysText(results, ['played']),
+	].join(', ');
 	const lessons = [...groupBy(results, (result) => result.lessonId)];
 	return [title, ...lessons.flatMap(([id, its]) => lessonLines(id, its, data))].join('\n');
 };
