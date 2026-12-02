@@ -10,6 +10,7 @@ const zPass = z
 		offMs: z.number().nullable(),
 		missedBars: z.array(z.number()),
 		covered: z.number(),
+		voicing: z.string(),
 	})
 	.partial();
 const zPartial = z.object({

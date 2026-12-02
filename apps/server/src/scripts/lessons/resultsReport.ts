@@ -65,7 +65,7 @@ const endText = (played: Played) => {
 
 const passLine = (result: LessonResultFields, timeZone?: string) => {
 	const played = playedOf(result);
-	const { tempo, clickOn, share, offMs, missedBars, covered } = played.pass;
+	const { tempo, clickOn, share, offMs, missedBars, covered, voicing } = played.pass;
 	return [
 		'   ',
 		startText(result.at, timeZone),
@@ -73,6 +73,7 @@ const passLine = (result: LessonResultFields, timeZone?: string) => {
 		`♩${tempo ?? '?'}`,
 		clickOn === undefined ? 'click ?' : `click ${clickOn ? 'on' : 'off'}`,
 		...(covered === undefined ? [] : [counted(covered, 'beat covered', 'beats covered')]),
+		...(voicing === undefined ? [] : [`voicing ${voicing}`]),
 		share === undefined ? '?%' : `${Math.round(share * 100)}%`,
 		endText(played),
 		...(offMs == null ? [] : [`${Math.round(offMs)} ms from the click`]),

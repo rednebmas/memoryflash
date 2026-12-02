@@ -49,6 +49,24 @@ describe('lesson bundle folders', () => {
 		expect(bundleFrom(files).lessonId).to.equal('2026-11-29');
 	});
 
+	it("sends each other voicing's PDF that lesson.json names", () => {
+		const voicings = [{ name: 'Triads' }, { name: '3rd and 5th', pdf: 'voicing-2.pdf' }];
+		const sections = [
+			{ id: 'score-1', verifier: { id: 'written-notes', script: null }, voicings },
+		];
+		write('bundles/voiced', 'lesson.json', JSON.stringify(lessonJson({ sections })));
+		write('bundles/voiced', 'lesson.pdf', '%PDF-1.4 triads');
+		write('bundles/voiced', 'voicing-2.pdf', '%PDF-1.4 thirds');
+		write('bundles/voiced', 'voicing-3.pdf', '%PDF-1.4 named by nothing');
+		const files = readBundle(path('bundles/voiced'));
+		expect(files.map((one) => one.path)).to.deep.equal([
+			'lesson.json',
+			'lesson.pdf',
+			'voicing-2.pdf',
+		]);
+		expect(bundleFrom(files).files).to.have.length(3);
+	});
+
 	it('leaves out a PDF that is not there, so the bundle is refused', () => {
 		write('bundles/odd', 'lesson.json', JSON.stringify(lessonJson({ pdf: 'other.pdf' })));
 		expect(readBundle(path('bundles/odd')).map((one) => one.path)).to.deep.equal([

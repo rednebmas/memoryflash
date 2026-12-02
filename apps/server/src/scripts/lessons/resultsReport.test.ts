@@ -20,7 +20,7 @@ const WHOLE = [
 	passResult('p-1', { at: at('06:05:00.000') }),
 	passResult('p-2', {
 		at: at('06:06:10.000'),
-		body: '{"tempo":60,"clickOn":true,"share":0.778,"clean":false,"offMs":31.4,"missedBars":[2,3],"covered":2}',
+		body: '{"tempo":60,"clickOn":true,"share":0.778,"clean":false,"offMs":31.4,"missedBars":[2,3],"covered":2,"voicing":"3rd and 5th"}',
 	}),
 ];
 const PARTIAL = [
@@ -82,7 +82,7 @@ describe('lesson results report', () => {
 			'2026-11-29  Slip note on I, IV, V',
 			'   score-1  Key of C  2 passes, 1 clean  ·  on bars: 2 passes, 1 clean  ·  2 left unfinished  0:00:40 at the keys, 0:01:14 running',
 			"     Sun, 29 Nov 2026, 22:05  whole section  ♩60  click on  100%  clean  18 ms from the click  Sam's iPad",
-			"     Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:06  whole section  ♩60  click on  2 beats covered  voicing 3rd and 5th  78%  not clean  31 ms from the click  missed bars 2, 3  Sam's iPad",
 			"     Sun, 29 Nov 2026, 22:07  bars 1–16  ♩60  click on  94%  clean  31 ms from the click  Sam's iPad",
 			"     Sun, 29 Nov 2026, 22:08  bars 1–16  ♩70  click on  41%  left at bar 9  40 ms from the click  missed bars 7, 8  Sam's iPad",
 			"     Sun, 29 Nov 2026, 22:09  bar 5  ♩70  click on  50%  not clean  missed bars 5  Sam's iPad",

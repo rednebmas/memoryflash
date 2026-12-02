@@ -17,7 +17,14 @@ const zLessonJson = z.object({
 	minutes: z.number().default(0),
 	pdf: zPath,
 	pages: z.array(z.object({})).min(1),
-	sections: z.array(z.object({ verifier: z.object({ script: zPath.nullish() }) })).default([]),
+	sections: z
+		.array(
+			z.object({
+				verifier: z.object({ script: zPath.nullish() }),
+				voicings: z.array(z.object({ pdf: zPath.optional() })).default([]),
+			}),
+		)
+		.default([]),
 });
 
 export type LessonBundle = LessonFields & { files: LessonFile[] };
@@ -44,17 +51,26 @@ const lessonJson = (files: LessonFile[]): LessonJson => {
 	return refuse(`${LESSON_JSON}: ${issue.path.join('.') || 'the file'} ${issue.message}`);
 };
 
-const namedFiles = ({ pdf, sections }: LessonJson) => [
-	pdf,
-	...sections.flatMap(({ verifier }) => (verifier.script ? [verifier.script] : [])),
+/** The lesson's PDF, then the PDF of each other voicing its sections offer. */
+const pdfsOf = ({ pdf, sections }: Pick<LessonJson, 'pdf' | 'sections'>) => [
+	...new Set([
+		pdf,
+		...sections.flatMap(({ voicings }) => voicings.flatMap((voicing) => voicing.pdf ?? [])),
+	]),
 ];
 
-/** The PDF a bundle's lesson.json names, if it can be read that far. */
-export const pdfNamedIn = (data: Buffer) => {
+const namedFiles = (json: LessonJson) => [
+	...pdfsOf(json),
+	...json.sections.flatMap(({ verifier }) => (verifier.script ? [verifier.script] : [])),
+];
+
+/** The PDFs a bundle's lesson.json names, if it can be read that far. */
+export const pdfsNamedIn = (data: Buffer) => {
 	try {
-		return zLessonJson.pick({ pdf: true }).parse(JSON.parse(data.toString('utf8'))).pdf;
+		const json = JSON.parse(data.toString('utf8'));
+		return pdfsOf(zLessonJson.pick({ pdf: true, sections: true }).parse(json));
 	} catch {
-		return undefined;
+		return [];
 	}
 };
 

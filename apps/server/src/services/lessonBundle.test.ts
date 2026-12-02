@@ -1,7 +1,7 @@
 import { expect } from 'chai';
 import { Err } from '../middleware';
 import { LessonFile } from '../models/Lesson';
-import { bundleFrom, hashFiles, MAX_BUNDLE_BYTES, pdfNamedIn } from './lessonBundle';
+import { bundleFrom, hashFiles, MAX_BUNDLE_BYTES, pdfsNamedIn } from './lessonBundle';
 import { file, lessonFiles, lessonJson, SCRIPT } from './testLesson';
 
 const refusal = (files: LessonFile[]) => {
@@ -14,6 +14,15 @@ const refusal = (files: LessonFile[]) => {
 };
 
 const without = (path: string) => lessonFiles().filter((one) => one.path !== path);
+const voiced = lessonJson({
+	sections: [
+		{
+			id: 'score-1',
+			verifier: { id: 'written-notes', script: null },
+			voicings: [{ name: 'Triads' }, { name: '3rd and 5th', pdf: 'voicing-2.pdf' }],
+		},
+	],
+});
 
 describe('lessonBundle', () => {
 	it('names what the server stores about a bundle, with its files sorted by path', () => {
@@ -75,9 +84,23 @@ describe('lessonBundle', () => {
 		expect([heavy?.msg, heavy?.httpStatus]).to.deep.equal(['the bundle is over 12 MB', 413]);
 	});
 
-	it('reads the PDF name out of a lesson.json, or nothing from one it cannot read', () => {
-		expect(pdfNamedIn(Buffer.from(JSON.stringify(lessonJson())))).to.equal('lesson.pdf');
-		expect(pdfNamedIn(Buffer.from('{ nope'))).to.equal(undefined);
-		expect(pdfNamedIn(Buffer.from('{"pdf":"/etc/passwd"}'))).to.equal(undefined);
+	it('reads the PDF names out of a lesson.json, or none from one it cannot read', () => {
+		expect(pdfsNamedIn(Buffer.from(JSON.stringify(lessonJson())))).to.deep.equal([
+			'lesson.pdf',
+		]);
+		expect(pdfsNamedIn(Buffer.from(JSON.stringify(voiced)))).to.deep.equal([
+			'lesson.pdf',
+			'voicing-2.pdf',
+		]);
+		expect(pdfsNamedIn(Buffer.from('{ nope'))).to.deep.equal([]);
+		expect(pdfsNamedIn(Buffer.from('{"pdf":"/etc/passwd"}'))).to.deep.equal([]);
+	});
+
+	it('refuses a bundle that lacks the PDF of a voicing its lesson.json names', () => {
+		expect(refusal(lessonFiles(voiced))?.msg).to.equal(
+			'lesson.json names voicing-2.pdf, which is not in the bundle',
+		);
+		const files = [...lessonFiles(voiced), file('voicing-2.pdf', '%PDF-1.4 thirds')];
+		expect(bundleFrom(files).files.map(({ path }) => path)).to.include('voicing-2.pdf');
 	});
 });

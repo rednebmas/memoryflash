@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 import { LessonFile } from '../../models/Lesson';
-import { LESSON_JSON, pdfNamedIn } from '../../services/lessonBundle';
+import { LESSON_JSON, pdfsNamedIn } from '../../services/lessonBundle';
 
 const VERIFIERS = 'verifiers';
 
@@ -31,11 +31,10 @@ const filesUnder = (root: string, folder: string): string[] => {
 	});
 };
 
-/** What a bundle folder sends: lesson.json, the PDF it names and its verifier scripts, and nothing else in it. */
+/** What a bundle folder sends: lesson.json, the PDFs it names and its verifier scripts, and nothing else in it. */
 export const readBundle = (folder: string): LessonFile[] => {
 	const json = readFileSync(join(folder, LESSON_JSON));
-	const pdf = pdfNamedIn(json);
-	const pdfs = pdf && existsSync(join(folder, pdf)) ? [pdf] : [];
+	const pdfs = pdfsNamedIn(json).filter((pdf) => existsSync(join(folder, pdf)));
 	const others = [...pdfs, ...filesUnder(folder, VERIFIERS)];
 	return [
 		{ path: LESSON_JSON, data: json },
