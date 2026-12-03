@@ -5,6 +5,7 @@ import { RESULT_KINDS } from '../models/LessonResult';
 import { zLessonDate } from '../services/lessonBundle';
 import { openLessonPage } from '../services/lessonLinks';
 import { listResults, storeResults } from '../services/lessonResultService';
+import { listInk, storeInk } from '../services/lessonInkService';
 import { fetchLesson, listLessons } from '../services/lessonService';
 import { zId, zInstant } from '../utils/zodTypes';
 import { answering, parse, userIdOf } from './requestHelpers';
@@ -28,6 +29,15 @@ const zPage = z.object({
 	after: zCursor.optional(),
 	limit: z.coerce.number().int().min(1).max(1000).optional(),
 });
+const zInk = z.object({
+	lessonId: zName,
+	page: z.number().int().min(1).max(999),
+	drawing: z.string().max(7_000_000),
+	changedAt: zInstant,
+	device: z.string().max(200),
+});
+const zInks = z.object({ ink: z.array(zInk).min(1).max(20) });
+const zInkPage = zPage.extend({ limit: z.coerce.number().int().min(1).max(200).optional() });
 const zFetch = z.object({ id: zId });
 
 const router = Router();
@@ -54,6 +64,18 @@ router.get(
 	'/results',
 	isAuthenticated,
 	answering((req) => listResults(userIdOf(req), parse(zPage, req.query))),
+);
+
+router.post(
+	'/ink',
+	isAuthenticated,
+	answering((req) => storeInk(userIdOf(req), parse(zInks, req.body).ink)),
+);
+
+router.get(
+	'/ink',
+	isAuthenticated,
+	answering((req) => listInk(userIdOf(req), parse(zInkPage, req.query))),
 );
 
 router.get(

@@ -8,7 +8,7 @@ Code: `apps/server/src/routes/lessonsRouter.ts`, `apps/server/src/services/lesso
 
 ## Endpoints
 
-The JSON endpoints need a signed-in session (the same cookie as the rest of the API), answer `401` without one, and only ever see the caller's own lessons and results. Any account may have lessons; an account has them only when the upload script has put them there.
+The JSON endpoints need a signed-in session (the same cookie as the rest of the API), answer `401` without one, and only ever see the caller's own lessons, results and ink. Any account may have lessons; an account has them only when the upload script has put them there.
 
 ### `GET /lessons`
 
@@ -64,6 +64,34 @@ The same fields plus `files: [{ "path": "lesson.json", "data": "<base64>" }, …
 
 Answers `{ "results": [...], "cursor": "…" }`: the user's results from every device, in the order they were stored, each as it was uploaded (`at` comes back in UTC). `limit` is 1 to 1000 and defaults to 500. Pass a `cursor` back as `after` to get only what was stored later; with nothing newer the list is empty and the cursor is the one that was passed (or `""` when none was). The cursor is opaque to the app.
 
+### `POST /lessons/ink`
+
+The Apple Pencil drawings on lesson pages, so the ink on one device shows on the other.
+
+```json
+{
+	"ink": [
+		{
+			"lessonId": "2026-11-29",
+			"page": 1,
+			"drawing": "<base64>",
+			"changedAt": "2026-11-29T22:05:00.000-08:00",
+			"device": "Sam's iPad"
+		}
+	]
+}
+```
+
+- 1 to 20 entries, one per page. `lessonId` is 1 to 100 characters, `page` counts from 1 (at most 999), `changedAt` is an ISO-8601 instant with an offset: when the device last changed that page's ink. `device` is at most 200 characters.
+- `drawing` is the base64 of a PencilKit drawing's data, at most 7,000,000 characters. The server stores it untouched and never reads it. An empty `drawing` is how a page's ink is cleared.
+- The newest `changedAt` of each page wins. An entry no newer than the stored copy is left out, and the stored copy stays as it was.
+- Answers `200 { "ink": [{ "lessonId", "page", "changedAt" }, …] }` naming every entry in the request once, whether or not it replaced the stored copy, so a retry is safe.
+- `400` if anything in the request is malformed; nothing is stored then.
+
+### `GET /lessons/ink?after=<cursor>&limit=<n>`
+
+Answers `{ "ink": [{ "lessonId", "page", "drawing", "changedAt", "device" }, …], "cursor": "…" }`: the user's pages of ink from every device, in the order they were last replaced (`changedAt` comes back in UTC). A page replaced again moves to the end, so a cursor taken before sees it again. `limit` is 1 to 200 and defaults to 50. The cursor works as it does for results: pass it back as `after`; with nothing newer the list is empty and the cursor is the one that was passed (or `""`).
+
 ### `GET /lessons/open/:date`
 
 No login. This is the link for a calendar event: `https://mflash-api.riker.tech/lessons/open/2026-11-29`. On a device where iOS knows the link belongs to MIDI Trainer it opens the app directly. Anywhere else it is a small page that sends the browser to `miditrainer://lesson/2026-11-29` at once and shows an "Open in MIDI Trainer" link to the same address. The page holds nothing about any user. `404` unless the date is `YYYY-MM-DD`.
@@ -76,6 +104,7 @@ No login. Tells iOS that the app `2VJY2AJVXJ.com.sambender.TheMIDITrainer` opens
 
 - Collection `lessons` (model `Lesson`): `userId`, `lessonId`, `date`, `title`, `minutes`, `pages`, `hash`, `files` (`path` and the bytes), plus `createdAt` and `updatedAt`. Unique index on `(userId, lessonId)`. Uploading an id again replaces the lesson.
 - Collection `lessonresults` (model `LessonResult`): `userId`, `resultId`, `kind`, `lessonId`, `targetId`, `at`, `device`, `body`. Unique index on `(userId, resultId)`, and an index on `(userId, _id)` for the cursor, which is the `_id` of the last result returned.
+- Collection `lessoninks` (model `LessonInk`): `userId`, `lessonId`, `page`, `drawing`, `changedAt`, `device`, `seq`, plus `createdAt` and `updatedAt`. Unique index on `(userId, lessonId, page)`, and an index on `(userId, seq)` for the cursor. `seq` is a new ObjectId on every write that replaces a page, and the cursor is the `seq` of the last page returned.
 
 ## What a bundle must hold
 
