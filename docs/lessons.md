@@ -140,7 +140,7 @@ Lessons for sam@riker.tech: 3 bundles, 1 uploaded, 1 unchanged, 1 refused
 ## Reading results
 
 ```bash
-scripts/lesson-results.sh sam@riker.tech [--since YYYY-MM-DD]
+scripts/lesson-results.sh sam@riker.tech [--since YYYY-MM-DD] [--json]
 ```
 
 Read-only. It prints every time through and the time kept, lesson by lesson and section by section, oldest first. `--since` is a local date and goes by each result's `at`.

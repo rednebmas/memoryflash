@@ -7,7 +7,7 @@ import { READ_ONLY, run, sinceDate, userIdFor } from '../prodScript';
 import { LessonNames, resultsReport } from './resultsReport';
 import { targetNames } from './targetNames';
 
-const USAGE = 'Usage: lesson-results.sh <email> [--since YYYY-MM-DD]';
+const USAGE = 'Usage: lesson-results.sh <email> [--since YYYY-MM-DD] [--json]';
 
 const resultsSince = async (userId: string, since?: Date) => {
 	const stored = await LessonResult.find({ userId, ...(since ? { at: { $gte: since } } : {}) })
@@ -28,16 +28,17 @@ const namesOf = async (userId: string, lessonIds: string[]) => {
 const main = async () => {
 	const { values, positionals } = parseArgs({
 		allowPositionals: true,
-		options: { since: { type: 'string' } },
+		options: { since: { type: 'string' }, json: { type: 'boolean' } },
 	});
 	const [email] = positionals;
 	if (!email) throw new Error(USAGE);
 	await mongoose.connect(process.env.MONGO_URI!, READ_ONLY);
 	const userId = await userIdFor(email);
 	const results = await resultsSince(userId, sinceDate(values.since, USAGE));
-	const names = await namesOf(userId, [...new Set(results.map(({ lessonId }) => lessonId))]);
+	const lessonIds = [...new Set(results.map(({ lessonId }) => lessonId))];
+	const names = values.json ? {} : await namesOf(userId, lessonIds);
 	await mongoose.disconnect();
-	console.log(resultsReport({ email, results, names }));
+	console.log(values.json ? JSON.stringify(results) : resultsReport({ email, results, names }));
 };
 
 run(main);
