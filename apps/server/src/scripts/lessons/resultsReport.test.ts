@@ -61,6 +61,22 @@ const OTHERS = [
 	passResult('p-4', { lessonId: '2026-12-25', targetId: 'score-9', body: 'not json' }),
 ];
 const TIMES = [time('t-1', 'score-1', 74, 'section'), time('t-3', 'score-1', 40, 'played')];
+const along = { tempo: 60, playAlong: true };
+const ALONG = [
+	partial('k-1', '11', { ...along, share: 1, clean: true, offMs: 20, missedBars: [] }, {}),
+	partial(
+		'k-2',
+		'12',
+		{ ...along, share: 0.5, clean: false, offMs: null, missedBars: [2] },
+		{ bars: { from: 1, to: 2 } },
+	),
+	partial(
+		'k-3',
+		'13',
+		{ ...along, share: 0.2, clean: false, offMs: null, missedBars: [] },
+		{ leftAtBar: 2 },
+	),
+];
 
 const report = (results = [...WHOLE, ...PARTIAL, ...TIMES, ...OTHERS]) =>
 	resultsReport({ email: 'sam@riker.tech', results, names: NAMES, timeZone: ZONE }).split('\n');
@@ -105,6 +121,21 @@ describe('lesson results report', () => {
 		expect(section).to.match(
 			/Key of C {2}0 passes, 0 clean {2}· {2}on bars: 2 passes, 1 clean/,
 		);
+	});
+
+	it('keeps what he played with the keyboard playing along apart, and says so on each line', () => {
+		const [title, , section, first, second] = report([...WHOLE, ...ALONG]);
+		const counts =
+			/ 2 passes, 1 clean {2}· {2}with the keyboard playing along: 2 passes, 1 clean {2}· {2}1 left unfinished$/;
+		expect(title).to.match(counts);
+		expect(section).to.match(counts);
+		const lines = report([...ALONG]).slice(3);
+		expect(lines).to.deep.equal([
+			"     Sun, 29 Nov 2026, 22:11  whole section  ♩60  click on  keyboard playing along  100%  clean  20 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:12  bars 1–2  ♩60  click on  keyboard playing along  50%  not clean  missed bars 2  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:13  whole section  ♩60  click on  keyboard playing along  20%  left at bar 2  Sam's iPad",
+		]);
+		expect(first + second).to.not.contain('keyboard', 'he played those by himself');
 	});
 
 	it('names time at the keys, time running and time open, and never adds one to another', () => {
