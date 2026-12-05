@@ -22,19 +22,26 @@ const TIME_LABELS: Record<string, string> = {
 
 const isPass = ({ kind }: LessonResultFields) => kind === 'pass';
 const wasLeft = ({ leftAtBar }: Played) => leftAtBar !== undefined;
+const playedAlong = ({ pass }: Played) => pass.playAlong === true;
 
 const tally = (passes: Played[]) =>
 	`${counted(passes.length, 'pass', 'passes')}, ${passes.filter((p) => p.pass.clean).length} clean`;
 
-/** Passes through the section, then what never counts toward it: bars on repeat, and runs he left. */
+/**
+ * Passes through the section, then what never counts toward it: bars on repeat, what he played with the
+ * keyboard playing the notes along with him, and runs he left.
+ */
 const tallyText = (results: LessonResultFields[]) => {
 	const played = results.filter(isPass).map(playedOf);
 	const ended = played.filter((p) => !wasLeft(p));
-	const onBars = ended.filter((p) => p.bars);
+	const alone = ended.filter((p) => !playedAlong(p));
+	const along = ended.filter(playedAlong);
+	const onBars = alone.filter((p) => p.bars);
 	const left = played.length - ended.length;
 	return [
-		tally(ended.filter((p) => !p.bars)),
+		tally(alone.filter((p) => !p.bars)),
 		...(onBars.length ? [`on bars: ${tally(onBars)}`] : []),
+		...(along.length ? [`with the keyboard playing along: ${tally(along)}`] : []),
 		...(left ? [`${left} left unfinished`] : []),
 	].join('  ·  ');
 };
@@ -72,6 +79,7 @@ const passLine = (result: LessonResultFields, timeZone?: string) => {
 		barsText(played),
 		`♩${tempo ?? '?'}`,
 		clickOn === undefined ? 'click ?' : `click ${clickOn ? 'on' : 'off'}`,
+		...(playedAlong(played) ? ['keyboard playing along'] : []),
 		...(covered === undefined ? [] : [counted(covered, 'beat covered', 'beats covered')]),
 		...(voicing === undefined ? [] : [`voicing ${voicing}`]),
 		share === undefined ? '?%' : `${Math.round(share * 100)}%`,
