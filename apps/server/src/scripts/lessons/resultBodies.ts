@@ -12,6 +12,7 @@ const zPass = z
 		covered: z.number(),
 		voicing: z.string(),
 		playAlong: z.boolean(),
+		hands: z.array(z.string()),
 	})
 	.partial();
 const zPartial = z.object({

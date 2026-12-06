@@ -77,6 +77,41 @@ const ALONG = [
 		{ leftAtBar: 2 },
 	),
 ];
+const rightHand = { tempo: 88, offMs: 12, hands: ['right hand'] };
+const ALONE = [
+	partial(
+		'h-1',
+		'14',
+		{ ...rightHand, share: 1, clean: true, missedBars: [] },
+		{ bars: { from: 3, to: 3 } },
+	),
+	partial(
+		'h-2',
+		'15',
+		{ ...rightHand, share: 0.714, clean: false, missedBars: [3] },
+		{ bars: { from: 3, to: 3 } },
+	),
+	partial('h-3', '16', { ...rightHand, share: 1, clean: true, missedBars: [] }, {}),
+	partial(
+		'h-4',
+		'17',
+		{
+			tempo: 88,
+			share: 1,
+			clean: true,
+			offMs: 9,
+			missedBars: [],
+			hands: ['drum 42', 'drum 38'],
+		},
+		{},
+	),
+	partial(
+		'h-5',
+		'18',
+		{ ...rightHand, share: 0.286, clean: false, missedBars: [] },
+		{ leftAtBar: 2 },
+	),
+];
 
 const report = (results = [...WHOLE, ...PARTIAL, ...TIMES, ...OTHERS]) =>
 	resultsReport({ email: 'sam@riker.tech', results, names: NAMES, timeZone: ZONE }).split('\n');
@@ -136,6 +171,31 @@ describe('lesson results report', () => {
 			"     Sun, 29 Nov 2026, 22:13  whole section  ♩60  click on  keyboard playing along  20%  left at bar 2  Sam's iPad",
 		]);
 		expect(first + second).to.not.contain('keyboard', 'he played those by himself');
+	});
+
+	it('keeps what he played with a hand left out apart, hand by hand, and names the hands on each line', () => {
+		const [title, , section, first, second] = report([...WHOLE, ...ALONE]);
+		const counts =
+			/ 2 passes, 1 clean {2}· {2}right hand alone: 3 passes, 2 clean {2}· {2}drum 42 and drum 38 alone: 1 pass, 1 clean {2}· {2}1 left unfinished$/;
+		expect(title).to.match(counts);
+		expect(section).to.match(counts);
+		expect(report([...ALONE]).slice(3)).to.deep.equal([
+			"     Sun, 29 Nov 2026, 22:14  bar 3  ♩88  click on  right hand alone  100%  clean  12 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:15  bar 3  ♩88  click on  right hand alone  71%  not clean  12 ms from the click  missed bars 3  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:16  whole section  ♩88  click on  right hand alone  100%  clean  12 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:17  whole section  ♩88  click on  drum 42 and drum 38 alone  100%  clean  9 ms from the click  Sam's iPad",
+			"     Sun, 29 Nov 2026, 22:18  whole section  ♩88  click on  right hand alone  29%  left at bar 2  12 ms from the click  Sam's iPad",
+		]);
+		expect(first + second).to.not.contain('alone', 'he played those with every hand');
+	});
+
+	it('counts a hand alone with the keyboard playing along among the passes the keyboard played along with', () => {
+		const both = partial('h-6', '19', { ...rightHand, ...along, share: 1, clean: true }, {});
+		const [title, , , line] = report([both]);
+		expect(title).to.match(
+			/: 0 passes, 0 clean {2}· {2}with the keyboard playing along: 1 pass, 1 clean$/,
+		);
+		expect(line).to.contain('keyboard playing along  right hand alone  100%');
 	});
 
 	it('names time at the keys, time running and time open, and never adds one to another', () => {

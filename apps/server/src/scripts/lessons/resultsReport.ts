@@ -23,24 +23,30 @@ const TIME_LABELS: Record<string, string> = {
 const isPass = ({ kind }: LessonResultFields) => kind === 'pass';
 const wasLeft = ({ leftAtBar }: Played) => leftAtBar !== undefined;
 const playedAlong = ({ pass }: Played) => pass.playAlong === true;
+/** The hands he played when they were not every hand, such as `right hand alone`. Empty for every hand. */
+const handsAlone = ({ pass }: Played) => (pass.hands ? `${pass.hands.join(' and ')} alone` : '');
 
 const tally = (passes: Played[]) =>
 	`${counted(passes.length, 'pass', 'passes')}, ${passes.filter((p) => p.pass.clean).length} clean`;
 
 /**
- * Passes through the section, then what never counts toward it: bars on repeat, what he played with the
- * keyboard playing the notes along with him, and runs he left.
+ * Passes through the section, then what never counts toward it: bars on repeat, what he played with a hand
+ * left out, hand by hand, what he played with the keyboard playing the notes along with him, and runs he left.
  */
 const tallyText = (results: LessonResultFields[]) => {
 	const played = results.filter(isPass).map(playedOf);
 	const ended = played.filter((p) => !wasLeft(p));
-	const alone = ended.filter((p) => !playedAlong(p));
+	const byHimself = ended.filter((p) => !playedAlong(p));
+	const everyHand = byHimself.filter((p) => !handsAlone(p));
 	const along = ended.filter(playedAlong);
-	const onBars = alone.filter((p) => p.bars);
+	const onBars = everyHand.filter((p) => p.bars);
 	const left = played.length - ended.length;
 	return [
-		tally(alone.filter((p) => !p.bars)),
+		tally(everyHand.filter((p) => !p.bars)),
 		...(onBars.length ? [`on bars: ${tally(onBars)}`] : []),
+		...[...groupBy(byHimself.filter(handsAlone), handsAlone)].map(
+			([hands, its]) => `${hands}: ${tally(its)}`,
+		),
 		...(along.length ? [`with the keyboard playing along: ${tally(along)}`] : []),
 		...(left ? [`${left} left unfinished`] : []),
 	].join('  ·  ');
@@ -80,6 +86,7 @@ const passLine = (result: LessonResultFields, timeZone?: string) => {
 		`♩${tempo ?? '?'}`,
 		clickOn === undefined ? 'click ?' : `click ${clickOn ? 'on' : 'off'}`,
 		...(playedAlong(played) ? ['keyboard playing along'] : []),
+		...present(handsAlone(played)),
 		...(covered === undefined ? [] : [counted(covered, 'beat covered', 'beats covered')]),
 		...(voicing === undefined ? [] : [`voicing ${voicing}`]),
 		share === undefined ? '?%' : `${Math.round(share * 100)}%`,
