@@ -1,7 +1,14 @@
 import { basename } from 'path';
 import { LessonBundle } from '../../services/lessonBundle';
 
-type StoredLesson = { id: string; title: string; pages: number; hash: string; updatedAt: Date };
+type StoredLesson = {
+	id: string;
+	title: string;
+	pages: number;
+	hash: string;
+	createdAt: Date;
+	updatedAt: Date;
+};
 
 export const counted = (count: number, noun: string, plural = `${noun}s`) =>
 	`${count} ${count === 1 ? noun : plural}`;
@@ -23,5 +30,12 @@ export const uploadLine = (bundle: LessonBundle, changed: boolean) =>
 export const refusalLine = (folder: string, problem: string) =>
 	row(basename(folder), `refused: ${problem}`);
 
-export const storedLine = ({ id, title, pages, hash, updatedAt }: StoredLesson) =>
-	row(id, title, counted(pages, 'page'), hash.slice(0, 8), updatedAt.toISOString());
+export const storedLine = ({ id, title, pages, hash, createdAt, updatedAt }: StoredLesson) =>
+	row(
+		id,
+		title,
+		counted(pages, 'page'),
+		hash.slice(0, 8),
+		`added ${createdAt.toISOString()}`,
+		`updated ${updatedAt.toISOString()}`,
+	);

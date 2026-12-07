@@ -87,8 +87,12 @@ describe('lesson bundle folders', () => {
 			'   odd  refused: lesson.json is missing',
 		);
 		const stored = { id: '2026-11-29', title: 'Slip note', pages: 3, hash: 'abcdef0123456789' };
-		expect(storedLine({ ...stored, updatedAt: new Date('2026-11-30T09:00:00Z') })).to.equal(
-			'   2026-11-29  Slip note  3 pages  abcdef01  2026-11-30T09:00:00.000Z',
+		const times = {
+			createdAt: new Date('2026-11-29T21:00:00Z'),
+			updatedAt: new Date('2026-11-30T09:00:00Z'),
+		};
+		expect(storedLine({ ...stored, ...times })).to.equal(
+			'   2026-11-29  Slip note  3 pages  abcdef01  added 2026-11-29T21:00:00.000Z  updated 2026-11-30T09:00:00.000Z',
 		);
 	});
 });

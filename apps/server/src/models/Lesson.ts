@@ -15,6 +15,7 @@ export type LessonDoc = Document &
 	LessonFields & {
 		userId: Types.ObjectId;
 		files: LessonFile[];
+		createdAt: Date;
 		updatedAt: Date;
 	};
 

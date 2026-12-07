@@ -26,7 +26,7 @@ describe('lessonService', () => {
 		expect(await storeLesson(userId, bundle())).to.deep.equal({ changed: true });
 		const { lessons } = await listLessons(userId);
 		expect(lessons).to.have.length(1);
-		const { updatedAt, ...listed } = lessons[0];
+		const { updatedAt, createdAt, ...listed } = lessons[0];
 		expect(listed).to.deep.equal({
 			id: '2026-11-29',
 			date: '2026-11-29',
@@ -36,6 +36,17 @@ describe('lessonService', () => {
 			hash: bundle().hash,
 		});
 		expect(updatedAt).to.be.instanceOf(Date);
+		expect(createdAt).to.be.instanceOf(Date);
+	});
+
+	it('keeps when a lesson was first added through a replacement', async () => {
+		const userId = newUserId();
+		await storeLesson(userId, bundle());
+		const added = (await listLessons(userId)).lessons[0].createdAt;
+		await storeLesson(userId, bundle({ title: 'Slip note, again' }));
+		const [replaced] = (await listLessons(userId)).lessons;
+		expect(replaced.title).to.equal('Slip note, again');
+		expect(replaced.createdAt).to.deep.equal(added);
 	});
 
 	it('lists lessons oldest date first', async () => {

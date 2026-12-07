@@ -2,15 +2,16 @@ import { Err } from '../middleware';
 import { Lesson, LessonFields } from '../models/Lesson';
 import { LessonBundle } from './lessonBundle';
 
-type Stored = LessonFields & { updatedAt: Date };
+type Stored = LessonFields & { createdAt: Date; updatedAt: Date };
 
-const metaOf = ({ lessonId, date, title, minutes, pages, hash, updatedAt }: Stored) => ({
+const metaOf = ({ lessonId, date, title, minutes, pages, hash, createdAt, updatedAt }: Stored) => ({
 	id: lessonId,
 	date,
 	title,
 	minutes,
 	pages,
 	hash,
+	createdAt,
 	updatedAt,
 });
 
