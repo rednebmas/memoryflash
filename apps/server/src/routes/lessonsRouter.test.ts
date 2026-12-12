@@ -5,6 +5,8 @@ import { LessonInk } from '../models/LessonInk';
 import { LessonResult } from '../models/LessonResult';
 import { bundleFrom } from '../services/lessonBundle';
 import { storeLesson } from '../services/lessonService';
+import { storeTab } from '../services/lessonTabService';
+import { LessonTab } from '../models/LessonTab';
 import { lessonFiles, passResult } from '../services/testLesson';
 import { appLinksRouter } from './appLinksRouter';
 import { lessonsRouter } from './lessonsRouter';
@@ -21,6 +23,7 @@ type Answer = {
 	cursor?: string;
 	title?: string;
 	msg?: string;
+	tab?: { format: number; generatedAt: string };
 };
 
 const SAM = testUser('sam@example.com');
@@ -42,9 +45,24 @@ describe('lessonsRouter', () => {
 	const { server, call, request } = serveRouter<Answer>('/lessons', lessonsRouter, [SAM, OTHER]);
 	const links = serveRouter<object>('', appLinksRouter, []);
 
-	before(() => Promise.all([Lesson.init(), LessonResult.init(), LessonInk.init()]));
+	before(() =>
+		Promise.all([Lesson.init(), LessonResult.init(), LessonInk.init(), LessonTab.init()]),
+	);
 	beforeEach(() => storeLesson(String(SAM._id), BUNDLE));
 	after(() => [server, links.server].forEach((one) => one.close()));
+
+	it('serves the signed-in user’s own Lessons tab feed, and 404 with none', async () => {
+		await storeTab(
+			String(SAM._id),
+			JSON.stringify({ format: 1, generatedAt: '2026-12-12T19:30:00Z' }),
+		);
+		const mine = await call(SAM, 'GET', '/tab');
+		expect([mine.status, mine.body.tab]).to.deep.equal([
+			200,
+			{ format: 1, generatedAt: '2026-12-12T19:30:00Z' },
+		]);
+		expect((await call(OTHER, 'GET', '/tab')).status).to.equal(404);
+	});
 
 	it('lists and fetches the signed-in user’s own lessons', async () => {
 		const list = await call(SAM, 'GET');

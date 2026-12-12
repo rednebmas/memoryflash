@@ -34,6 +34,10 @@ Oldest `date` first. `pages` is the page count. `hash` is a SHA-256 over the bun
 
 The same fields plus `files: [{ "path": "lesson.json", "data": "<base64>" }, …]`, sorted by path. `404` if the user has no such lesson; `400` if the id is not letters, digits and hyphens (at most 100).
 
+### `GET /lessons/tab`
+
+The piano coach's feed for the top of MIDI Trainer's Lessons tab: his playing each day, his goals, the coach's picks, and each lesson's shelf, one line of why and Next line. Answers `{ "tab": <the feed> }`, or `404` when the account has none. The feed's format belongs to the coach (`~/code/brain/piano/lessons-tab-feed.md`); the server checks only that it is a JSON object with a whole-number `format` and an ISO-8601 `generatedAt`, at most 200,000 characters, and stores it as written, one per account (`LessonTab`, `lessonTabService.ts`). `scripts/lesson-tab.sh <email> <feed.json>` stores it in prod, in place of the last one, and `--show` prints what is stored.
+
 ### `POST /lessons/results`
 
 ```json

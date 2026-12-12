@@ -7,6 +7,7 @@ import { openLessonPage } from '../services/lessonLinks';
 import { listResults, storeResults } from '../services/lessonResultService';
 import { listInk, storeInk } from '../services/lessonInkService';
 import { fetchLesson, listLessons } from '../services/lessonService';
+import { fetchTab } from '../services/lessonTabService';
 import { zId, zInstant } from '../utils/zodTypes';
 import { answering, parse, userIdOf } from './requestHelpers';
 
@@ -76,6 +77,12 @@ router.get(
 	'/ink',
 	isAuthenticated,
 	answering((req) => listInk(userIdOf(req), parse(zInkPage, req.query))),
+);
+
+router.get(
+	'/tab',
+	isAuthenticated,
+	answering((req) => fetchTab(userIdOf(req))),
 );
 
 router.get(
